@@ -1,4 +1,4 @@
-# SHBiomeColors - couleurs de biome personnalisées (remplace CustomBiomeColors)
+# SHBiomeColors - couleurs de biome personnalisées
 #
 # Les biomes sont enregistrés dans biomes.yml puis écrits dans un datapack (dossier datapack/)
 # chargé par le serveur au démarrage. Une couleur modifiée en jeu s'applique donc au prochain redémarrage.
@@ -7,7 +7,7 @@
 #   /setgrasscolor, /setfoliagecolor, /setwatercolor, /setwaterfogcolor, /setskycolor, /setfogcolor
 #       <#couleur|defaut> [biome:nom]   (la double barre //setgrasscolor... fonctionne aussi)
 #   /getbiomecolors                     couleurs du biome où se trouve le joueur
-#   /shbiomecolors list                 liste des biomes personnalisés (ancien nom : liste)
+#   /shbiomecolors list                 liste des biomes personnalisés (aussi : liste)
 #   /shbiomecolors reload               relit config.yml, messages.yml, biomes.yml et en-attente.yml, régénère le
 #                                       datapack (effet au redémarrage) et relance le contrôle des zones en attente.
 #                                       Si un fichier est invalide, rien n'est remplacé et le message donne le fichier

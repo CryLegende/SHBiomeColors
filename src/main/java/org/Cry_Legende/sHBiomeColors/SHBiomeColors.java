@@ -265,7 +265,7 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event -> {
             var commands = event.registrar();
             for (ColorType type : ColorType.values()) {
-                // "//setgrasscolor" : nom d'origine de CustomBiomeColors
+                // "//setgrasscolor" : même commande avec la double barre
                 commands.register(type.command, "Couleur " + type.label + " de la sélection WorldEdit",
                     List.of("/" + type.command), new SetColorCommand(type));
             }
@@ -319,7 +319,7 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
 
             CustomBiome biome = store.get(id);
             if (biome == null) {
-                // Comme l'ancien plugin : on part des couleurs du biome actuel de la zone
+                // On part des couleurs du biome actuel de la zone
                 CustomBiome base = store.get(keyOf(player.getWorld().getBiome(zone.minX, zone.minY, zone.minZ)));
                 biome = base != null ? base.copy(id) : new CustomBiome(id);
             }
@@ -411,7 +411,7 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
             CommandSender sender = source.getSender();
             List<String> usable = usableSubcommands(sender);
             String sub = args.length > 0 ? args[0].toLowerCase(Locale.ROOT) : "";
-            // « liste » : ancien nom de list
+            // « liste » : autre nom de list
             if (sub.equals("liste")) {
                 sub = "list";
             }
@@ -599,7 +599,7 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
     }
 
     /**
-     * Même forme que les identifiants générés par CustomBiomeColors (cbc: + 8 caractères).
+     * Identifiants générés : cbc: suivi de 8 caractères.
      */
     private String randomId() {
         String id;

@@ -3,9 +3,7 @@ package org.Cry_Legende.sHBiomeColors;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import org.Cry_Legende.sHBiomeColors.CustomBiome.ColorType;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -46,9 +44,9 @@ final class BiomeStore {
     }
 
     /**
-     * Charge biomes.yml et en-attente.yml ; au premier démarrage, importe plugins/CustomBiomeColors/data.json.
+     * Charge biomes.yml et en-attente.yml ; au premier démarrage, crée un biomes.yml vide.
      */
-    int load() throws IOException {
+    void load() throws IOException {
         Files.createDirectories(dataDir);
         Path file = dataDir.resolve("biomes.yml");
         Path pendingFile = dataDir.resolve("en-attente.yml");
@@ -59,9 +57,7 @@ final class BiomeStore {
         biomes.clear();
         pending.clear();
         warnings.clear();
-        int imported = 0;
         if (biomesYaml == null) {
-            imported = importLegacy();
             save();
             biomesYaml = read(file);
         }
@@ -81,7 +77,6 @@ final class BiomeStore {
             }
         }
         loaded = true;
-        return imported;
     }
 
     /**
@@ -101,27 +96,6 @@ final class BiomeStore {
         if (!loaded && Files.exists(file)) {
             throw new IOException(file.getFileName() + " n'a pas pu être lu : sauvegarde refusée pour ne pas l'écraser");
         }
-    }
-
-    private int importLegacy() throws IOException {
-        Path legacy = dataDir.getParent().resolve("CustomBiomeColors").resolve("data.json");
-        if (!Files.exists(legacy)) {
-            return 0;
-        }
-        JsonObject root = JsonParser.parseString(Files.readString(legacy)).getAsJsonObject();
-        for (Map.Entry<String, JsonElement> entry : root.entrySet()) {
-            if (!CustomBiome.isValidId(entry.getKey())) {
-                warnings.add("Biome CustomBiomeColors ignoré (nom invalide) : " + entry.getKey());
-                continue;
-            }
-            JsonArray array = entry.getValue().getAsJsonArray();
-            int[] values = new int[array.size()];
-            for (int i = 0; i < values.length; i++) {
-                values[i] = array.get(i).getAsInt();
-            }
-            biomes.put(entry.getKey(), CustomBiome.fromLegacy(entry.getKey(), values));
-        }
-        return biomes.size();
     }
 
     void save() throws IOException {
@@ -196,7 +170,7 @@ final class BiomeStore {
     }
 
     /**
-     * Même base que l'ancien plugin : température 0.7, humidité 0.8, aucune génération ni apparition naturelle.
+     * Réglages communs à tous les biomes : température 0.7, humidité 0.8, aucune génération ni apparition naturelle.
      */
     private static JsonObject toJson(CustomBiome biome) {
         JsonObject attributes = new JsonObject();

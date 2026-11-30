@@ -17,10 +17,7 @@ public class SHBiomeColorsBootstrap implements PluginBootstrap {
     public void bootstrap(BootstrapContext context) {
         BiomeStore store = new BiomeStore(context.getDataDirectory());
         try {
-            int imported = store.load();
-            if (imported > 0) {
-                context.getLogger().info(imported + " biomes importés depuis CustomBiomeColors/data.json.");
-            }
+            store.load();
             store.writeDatapack();
             store.warnings.forEach(context.getLogger()::warn);
             context.getLogger().info(store.all().size() + " biomes personnalisés ajoutés au datapack.");

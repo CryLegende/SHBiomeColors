@@ -12,8 +12,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.logging.Level;
 
 /**
- * Textes de messages.yml. S'il n'existe pas encore, il est créé à partir de l'ancien préfixe et de l'ancienne section
- * « messages » de config.yml (textes déjà personnalisés gardés), complétés par ceux du jar. Les clés absentes du
+ * Textes de messages.yml. S'il n'existe pas encore, il est créé à partir du préfixe et de la section
+ * « messages » de config.yml quand ils existent (textes déjà personnalisés gardés), complétés par ceux du jar. Les clés absentes du
  * fichier prennent la valeur du jar.
  */
 final class Messages {

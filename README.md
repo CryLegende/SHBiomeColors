@@ -37,7 +37,7 @@ Le bus n'est pas durable (un serveur arrêté rate les messages). Pour rattraper
 
 Limites : une zone en attente reste sur le serveur où la commande a été lancée, même si l'île change d'hôte avant le redémarrage ; une modification à la main de biomes.yml n'est pas diffusée.
 
-Sans SHNetwork ni SHSkyBridge, ou sans la section `reseau`, le plugin se comporte comme avant : aucun canal, aucune vérification d'hôte.
+Sans SHNetwork ni SHSkyBridge, ou sans la section `reseau`, le plugin fonctionne comme sur un serveur seul : aucun canal, aucune vérification d'hôte.
 
 ## Commandes
 
@@ -50,7 +50,7 @@ Sans SHNetwork ni SHSkyBridge, ou sans la section `reseau`, le plugin se comport
 | `/setskycolor` | `//setskycolor` | Couleur du ciel | `shbiomecolors.sky` |
 | `/setfogcolor` | `//setfogcolor` | Couleur du brouillard | `shbiomecolors.fog` |
 | `/getbiomecolors` | `//getbiomecolors` | Couleurs du biome où l'on se trouve | `shbiomecolors.get` |
-| `/shbiomecolors list` | — | Liste des biomes personnalisés (ancien nom : `liste`) | `shbiomecolors.admin.list` |
+| `/shbiomecolors list` | `liste` | Liste des biomes personnalisés | `shbiomecolors.admin.list` |
 | `/shbiomecolors reload` | — | Relit `config.yml`, `messages.yml`, `biomes.yml` et `en-attente.yml`, régénère le datapack et relance le contrôle des zones en attente. Si un fichier est invalide, rien n'est remplacé. | `shbiomecolors.admin.reload` |
 | `/shbiomecolors info <biome>` | — | Les six couleurs d'un biome personnalisé | `shbiomecolors.admin.info` |
 | `/shbiomecolors pending` | — | Zones en attente d'un redémarrage ou de leur île | `shbiomecolors.admin.pending` |
@@ -84,7 +84,7 @@ plugins/SHBiomeColors/
 └── <a href="src/main/resources/messages.yml">messages.yml</a>
 </pre>
 
-Si `messages.yml` n'existe pas au démarrage, il est créé à partir de l'ancien préfixe et de l'ancienne section `messages:` de `config.yml` (textes déjà personnalisés conservés) ; cette section n'est plus lue ensuite.
+Si `messages.yml` n'existe pas au démarrage, il est créé à partir du préfixe et de la section `messages:` de `config.yml` quand ils existent (textes déjà personnalisés conservés), puis complété par les valeurs du jar.
 
 ## Compilation
 

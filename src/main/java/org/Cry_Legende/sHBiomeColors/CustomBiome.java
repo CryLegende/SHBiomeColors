@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Biome personnalisé : seules les couleurs changent, le reste reprend les réglages de l'ancien CustomBiomeColors.
+ * Biome personnalisé : seules les couleurs changent, les autres réglages sont ceux de BiomeStore (température 0.7, humidité 0.8).
  */
 final class CustomBiome {
 
@@ -137,18 +137,6 @@ final class CustomBiome {
                         + ", valeur par défaut gardée.");
                 }
             }
-        }
-        return biome;
-    }
-
-    /**
-     * Ancien format CustomBiomeColors : [herbe, feuillage, eau, brouillard-eau, ciel, brouillard], 0 = défaut pour herbe/feuillage.
-     */
-    static CustomBiome fromLegacy(String id, int[] values) {
-        CustomBiome biome = new CustomBiome(id);
-        ColorType[] types = ColorType.values();
-        for (int i = 0; i < types.length && i < values.length; i++) {
-            biome.set(types[i], values[i] == 0 && types[i].allowDefault ? DEFAULT : values[i]);
         }
         return biome;
     }
