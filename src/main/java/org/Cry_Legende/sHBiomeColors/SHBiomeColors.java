@@ -46,10 +46,16 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
     // Mode réseau : null tant que SHNetwork (partage des biomes) ou SHSkyBridge (hôte des îles) n'est pas là
     private BiomeSync sync;
     private HostGuard hostGuard;
+    // config.yml lu par FichierConfig : complété des options nouvelles du jar, valeurs du jar par défaut
+    private volatile YamlConfiguration config = new YamlConfiguration();
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
+        try {
+            config = readConfig();
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().severe("config.yml illisible, valeurs par défaut utilisées : " + e.getMessage());
+        }
         messages = new Messages(this);
         try {
             messages.load();
@@ -73,11 +79,16 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTask(this, () -> Bukkit.getWorlds().forEach(world -> applyPending(world, false)));
     }
 
+    /** config.yml, complété des options nouvelles du jar ; une erreur de syntaxe est levée. */
+    private YamlConfiguration readConfig() throws IOException, InvalidConfigurationException {
+        return FichierConfig.charger(this, "config.yml");
+    }
+
     /**
      * Mode réseau : seulement si reseau.actif et si SHNetwork / SHSkyBridge sont chargés. Sans eux rien ne change.
      */
     private void openNetwork() {
-        if (!getConfig().getBoolean("reseau.actif", true)) {
+        if (!config.getBoolean("reseau.actif", true)) {
             return;
         }
         var plugins = Bukkit.getPluginManager();
@@ -117,7 +128,7 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
         if (hostGuard == null) {
             return;
         }
-        int interval = getConfig().getInt("reseau.relecture-zones", 60);
+        int interval = config.getInt("reseau.relecture-zones", 60);
         if (interval > 0) {
             long ticks = interval * 20L;
             zoneRetryTask = Bukkit.getScheduler().runTaskTimer(this, () -> {
@@ -336,7 +347,7 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
             if (saved && sync != null) {
                 sync.publish(biome);
             }
-            send(player, "modifie", "{biome}", id, "{couleur}", type.label, "{valeur}", CustomBiome.hex(color));
+            send(player, "modifie", "{biome}", id, "{couleur}", colorName(type), "{valeur}", CustomBiome.hex(color));
 
             Biome loaded = biomes().get(NamespacedKey.fromString(id));
             if (loaded != null) {
@@ -380,7 +391,7 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
                 return;
             }
             for (ColorType type : ColorType.values()) {
-                send(player, "ligne-couleur", "{couleur}", type.label, "{valeur}", CustomBiome.hex(custom.get(type)));
+                send(player, "ligne-couleur", "{couleur}", colorName(type), "{valeur}", CustomBiome.hex(custom.get(type)));
             }
         }
     }
@@ -485,7 +496,11 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
             send(sender, "reload-erreur", "{fichier}", parts[0], "{erreur}", parts[1]);
             return;
         }
-        reloadConfig();
+        try {
+            config = readConfig();
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().warning("config.yml relu avec erreur : " + e.getMessage());
+        }
         try {
             messages.load();
         } catch (IOException | InvalidConfigurationException e) {
@@ -511,7 +526,7 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
         }
         send(sender, "info-entete", "{biome}", id);
         for (ColorType type : ColorType.values()) {
-            send(sender, "ligne-couleur", "{couleur}", type.label, "{valeur}", CustomBiome.hex(biome.get(type)));
+            send(sender, "ligne-couleur", "{couleur}", colorName(type), "{valeur}", CustomBiome.hex(biome.get(type)));
         }
         NamespacedKey key = NamespacedKey.fromString(id);
         if (key == null || biomes().get(key) == null) {
@@ -579,7 +594,7 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
             return null;
         }
         Zone zone = new Zone(player.getWorld().getName(), box[0], box[1], box[2], box[3], box[4], box[5]);
-        long max = getConfig().getLong("volume-max", 8_000_000L);
+        long max = config.getLong("volume-max", 8_000_000L);
         if (zone.volume() > max) {
             send(player, "selection-trop-grande", "{volume}", String.valueOf(zone.volume()), "{max}", String.valueOf(max));
             return null;
@@ -611,6 +626,11 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
             id = sb.toString();
         } while (store.get(id) != null);
         return id;
+    }
+
+    /** Nom d'une couleur dans les messages (couleur-herbe, couleur-ciel... de messages.yml). */
+    private String colorName(ColorType type) {
+        return messages.get("couleur-" + type.label);
     }
 
     private void send(CommandSender sender, String key, String... replacements) {

@@ -66,10 +66,8 @@ final class Messages {
             plugin.getDataFolder().mkdirs();
             created.save(file);
         }
-        YamlConfiguration loaded = new YamlConfiguration();
-        loaded.load(file);
-        loaded.setDefaults(jar());
-        yaml = loaded;
+        // Complété des textes nouveaux du jar ; les clés absentes prennent la valeur du jar
+        yaml = FichierConfig.charger(plugin, "messages.yml");
     }
 
     /** Textes du jar seulement, quand messages.yml est illisible au démarrage. */
