@@ -8,44 +8,58 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * Biome personnalisé : seules les couleurs changent, les autres réglages sont ceux de BiomeStore (température 0.7, humidité 0.8).
+ * Biome personnalisé tel qu'il est écrit dans biomes.yml : identifiant, nom lisible, biome d'origine et six
+ * couleurs. Les autres propriétés (température, sons, mobs...) sont dans son fichier du datapack.
  */
 final class CustomBiome {
 
-    /**
-     * Herbe et feuillage uniquement : laisse le jeu calculer la couleur.
-     */
+    /** Pas de couleur imposée : celle du biome d'origine ou du jeu. */
     static final int DEFAULT = -1;
 
+    /** Espace de noms des biomes créés par le plugin. Ne change jamais : les chunks d'Opale le référencent. */
+    static final String NAMESPACE = "cbc";
+
     private static final Pattern ID = Pattern.compile("[a-z0-9_.-]+:[a-z0-9_./-]+");
+    private static final Pattern NAME = Pattern.compile("[\\p{L}\\p{N}_-]{1,32}");
 
     enum ColorType {
-        GRASS("herbe", "setgrasscolor", "grass", true),
-        FOLIAGE("feuillage", "setfoliagecolor", "foliage", true),
-        WATER("eau", "setwatercolor", "water", false),
-        WATER_FOG("brouillard-eau", "setwaterfogcolor", "waterfog", false),
-        SKY("ciel", "setskycolor", "sky", false),
-        FOG("brouillard", "setfogcolor", "fog", false);
+        GRASS("herbe", "grass"),
+        FOLIAGE("feuillage", "foliage"),
+        WATER("eau", "water"),
+        WATER_FOG("brouillard-eau", "waterfog"),
+        SKY("ciel", "sky"),
+        FOG("brouillard", "fog");
 
+        /** Clé dans biomes.yml et suffixe du nom dans messages.yml (couleur-herbe...). */
         final String label;
-        final String command;
-        final String permission;
-        final boolean allowDefault;
+        /** Mot de /shbiomecolors set. */
+        final String argument;
 
-        ColorType(String label, String command, String permission, boolean allowDefault) {
+        ColorType(String label, String argument) {
             this.label = label;
-            this.command = command;
-            this.permission = "shbiomecolors." + permission;
-            this.allowDefault = allowDefault;
+            this.argument = argument;
+        }
+
+        static ColorType fromArgument(String raw) {
+            for (ColorType type : values()) {
+                if (type.argument.equalsIgnoreCase(raw)) {
+                    return type;
+                }
+            }
+            return null;
         }
     }
 
     final String id;
-    // Valeurs par défaut : celles d'un biome tempéré vanilla
-    private final int[] colors = {DEFAULT, DEFAULT, 0x3F76E4, 0x050533, 0x78A7FF, 0xC0D8FF};
+    /** Nom donné par le staff, ou null. */
+    String name;
+    /** Biome dont il a repris les propriétés à sa création, ou null (biomes plus anciens). */
+    String base;
+    private final int[] colors = new int[ColorType.values().length];
 
     CustomBiome(String id) {
         this.id = id;
+        Arrays.fill(colors, DEFAULT);
     }
 
     int get(ColorType type) {
@@ -56,14 +70,29 @@ final class CustomBiome {
         colors[type.ordinal()] = color;
     }
 
-    CustomBiome copy(String newId) {
-        CustomBiome biome = new CustomBiome(newId);
+    int[] colors() {
+        return colors.clone();
+    }
+
+    void setColors(int[] values) {
+        System.arraycopy(values, 0, colors, 0, colors.length);
+    }
+
+    CustomBiome copy() {
+        CustomBiome biome = new CustomBiome(id);
+        biome.name = name;
+        biome.base = base;
         System.arraycopy(colors, 0, biome.colors, 0, colors.length);
         return biome;
     }
 
     boolean sameColors(CustomBiome other) {
         return Arrays.equals(colors, other.colors);
+    }
+
+    /** Nom lisible s'il existe, sinon l'identifiant. */
+    String display() {
+        return name != null ? name : id;
     }
 
     /**
@@ -80,8 +109,20 @@ final class CustomBiome {
         return sb.toString();
     }
 
+    /**
+     * Identifiant utilisable comme chemin dans le datapack : minuscules, chiffres, {@code _ - . /}, jamais
+     * {@code ..}, ni chemin vide, ni barre en tête, en fin ou doublée.
+     */
     static boolean isValidId(String id) {
-        return ID.matcher(id).matches();
+        if (id == null || !ID.matcher(id).matches() || id.contains("..")) {
+            return false;
+        }
+        String path = id.substring(id.indexOf(':') + 1);
+        return !path.startsWith("/") && !path.endsWith("/") && !path.contains("//");
+    }
+
+    static boolean isValidName(String name) {
+        return name != null && NAME.matcher(name).matches();
     }
 
     static String hex(int color) {
@@ -89,7 +130,7 @@ final class CustomBiome {
     }
 
     /**
-     * Accepte "#3f76e4", "3F76E4" ou "defaut" ; lève IllegalArgumentException sinon.
+     * Accepte "#3f76e4", "3F76E4", "defaut" ou "default" ; lève IllegalArgumentException sinon.
      */
     static int parse(String raw) {
         String value = raw.trim().toLowerCase(Locale.ROOT);
@@ -108,6 +149,12 @@ final class CustomBiome {
     Map<String, Object> toYaml() {
         Map<String, Object> map = new LinkedHashMap<>();
         map.put("id", id);
+        if (name != null) {
+            map.put("nom", name);
+        }
+        if (base != null) {
+            map.put("base", base);
+        }
         for (ColorType type : ColorType.values()) {
             map.put(type.label, hex(get(type)));
         }
@@ -115,8 +162,8 @@ final class CustomBiome {
     }
 
     /**
-     * Une couleur invalide garde la valeur par défaut (avertissement) : ignorer le biome entier ferait
-     * disparaître du datapack un biome encore utilisé par des chunks, qui repasseraient en plains.
+     * Une couleur invalide reste « defaut » (avertissement) : ignorer le biome entier le ferait sortir de la liste
+     * alors que des chunks l'utilisent encore.
      */
     static CustomBiome fromYaml(Map<?, ?> map, List<String> warnings) {
         Object id = map.get("id");
@@ -124,17 +171,26 @@ final class CustomBiome {
             return null;
         }
         CustomBiome biome = new CustomBiome(id.toString());
+        Object name = map.get("nom");
+        if (name != null) {
+            if (isValidName(name.toString())) {
+                biome.name = name.toString();
+            } else {
+                warnings.add("Nom invalide dans biomes.yml (" + id + ") : " + name + ", ignoré.");
+            }
+        }
+        Object base = map.get("base");
+        if (base != null && isValidId(base.toString())) {
+            biome.base = base.toString();
+        }
         for (ColorType type : ColorType.values()) {
             Object raw = map.get(type.label);
             if (raw != null) {
                 try {
-                    int color = parse(raw.toString());
-                    if (color != DEFAULT || type.allowDefault) {
-                        biome.set(type, color);
-                    }
+                    biome.set(type, parse(raw.toString()));
                 } catch (IllegalArgumentException e) {
                     warnings.add("Couleur " + type.label + " invalide dans biomes.yml (" + id + ") : " + e.getMessage()
-                        + ", valeur par défaut gardée.");
+                        + ", couleur par défaut gardée.");
                 }
             }
         }

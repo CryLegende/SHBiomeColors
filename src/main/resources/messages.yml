@@ -1,48 +1,91 @@
 # Textes de SHBiomeColors. Codes couleur avec &.
+# Format SkyHand : préfixe de la couleur du type, texte en &7, mots importants dans la couleur du type
+# (&a succès, &e information, &6 avertissement, &c erreur). Un message vide n'est pas envoyé.
 
-# Préfixe ajouté devant chaque message.
-prefix: '&7&l« &e&lSH &8&l» &7'
+# /shbiomecolors sans argument ou avec une sous-commande inconnue. {sous-commandes} : celles que l'on peut utiliser.
+usage: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shbiomecolors <{sous-commandes}>'
+usage-set: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shbiomecolors set <grass|foliage|water|waterfog|sky|fog> <#rrggbb|default> [biome]'
+usage-info: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shbiomecolors info <biome>'
+usage-name: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shbiomecolors name <biome> <nom>'
+usage-remove: '&7&l« &e&lSH &8&l» &7Utilisation : &e/shbiomecolors remove <biome>'
+joueur-seulement: '&7&l« &c&lSH &8&l» &7Sous-commande réservée aux &cjoueurs&7.'
+inconnu: '&7&l« &c&lSH &8&l» &7Biome &c{biome} &7inconnu.'
+erreur-enregistrement: '&7&l« &c&lSH &8&l» &7Enregistrement &cimpossible &7({erreur}) : rien n''a changé.'
 
-usage: '&7Utilisation : &e/{commande} <#couleur|defaut> [biome:nom]'
-joueur-seulement: '&7Commande réservée aux &cjoueurs&7.'
-worldedit-absent: '&7WorldEdit est &cintrouvable&7 sur ce serveur.'
-selection-requise: '&7Faites d''abord une &esélection WorldEdit&7.'
-selection-trop-grande: '&7Sélection &ctrop grande &7({volume} blocs, maximum {max}).'
-couleur-invalide: '&7Couleur &cinvalide &7: utilisez &e#rrggbb&7 ou &edefaut&7.'
-defaut-interdit: '&7Seules l''herbe et le feuillage acceptent &edefaut&7.'
-nom-invalide: '&7Nom de biome &cinvalide &7: lettres minuscules, chiffres, &e_ - . /&7.'
-modifie: '&7Biome &e{biome} &7: {couleur} = &e{valeur}&7. Couleurs visibles au &eprochain redémarrage&7.'
-applique: '&7Biome &e{biome} &aappliqué &7à la sélection ({cellules} cellules).'
-en-attente: '&7La zone passera dans ce biome au &eprochain redémarrage&7.'
-biome-actuel: '&7Biome ici : &e{biome}'
-biome-vanilla: '&7Biome vanilla : couleurs par défaut du jeu.'
-ligne-couleur: '&8 - &7{couleur} : &e{valeur}'
-# Nom de chaque couleur dans {couleur} (modifie, ligne-couleur)
+# /shbiomecolors set
+type-invalide: '&7&l« &c&lSH &8&l» &7Couleur &cinconnue &7: grass, foliage, water, waterfog, sky ou fog.'
+couleur-invalide: '&7&l« &c&lSH &8&l» &7Couleur &cinvalide &7: &e#rrggbb &7ou &edefault&7.'
+id-invalide: '&7&l« &c&lSH &8&l» &7Identifiant &cinvalide &7: lettres minuscules, chiffres, &e_ - . /&7, sans &e..&7.'
+console-biome-requis: '&7&l« &c&lSH &8&l» &7Depuis la console, donnez le &cbiome &7à recolorer.'
+worldedit-absent: '&7&l« &c&lSH &8&l» &7WorldEdit est &cintrouvable &7sur ce serveur.'
+selection-requise: '&7&l« &c&lSH &8&l» &7Faites d''abord une &csélection WorldEdit&7.'
+selection-trop-grande: '&7&l« &c&lSH &8&l» &7Sélection &ctrop grande &7({volume} blocs, maximum {max}).'
+base-introuvable: '&7&l« &6&lSH &8&l» &7Propriétés de &6{base} &7introuvables : le biome prend les &6réglages par défaut &7(tempéré, sans mobs).'
+cree: '&7&l« &a&lSH &8&l» &7Biome &a{biome} &7créé à partir de &a{base}&7 : {couleur} = &a{valeur}&7.'
+modifie: '&7&l« &a&lSH &8&l» &7Biome &a{biome}&7 : {couleur} = &a{valeur}&7.'
+redemarrage: '&7&l« &e&lSH &8&l» &7Couleurs visibles au &eprochain redémarrage &7(le jeu range les biomes par cubes de &e4 blocs&7).'
+pose-attente: '&7&l« &e&lSH &8&l» &7La zone recevra &e{biome} &7au &eprochain redémarrage &7(biome pas encore chargé).'
+pose-file: '&7&l« &e&lSH &8&l» &7Pose de &e{biome} &7lancée : &e{chunks} chunks&7, {avant} pose(s) avant elle.'
+pose-avancement: '&7&l« &e&lSH &8&l» &7Pose de &e{biome} &7: &e{pourcent} % &7({faits}/{chunks} chunks).'
+pose-fin: '&7&l« &a&lSH &8&l» &7Pose de &a{biome} &7terminée : {cellules} cellules changées en {secondes} s.'
+ile-autre-serveur: '&7&l« &c&lSH &8&l» &7Cette île est &chébergée par le serveur {serveur}&7 : faites la modification &esur ce serveur&7.'
+selection-plusieurs-serveurs: '&7&l« &c&lSH &8&l» &7La sélection est &cà cheval sur plusieurs serveurs&7 : restez dans &eune seule île&7.'
+
+# Nom de chaque couleur dans {couleur}
 couleur-herbe: 'herbe'
 couleur-feuillage: 'feuillage'
 couleur-eau: 'eau'
-couleur-brouillard-eau: 'brouillard-eau'
+couleur-brouillard-eau: 'brouillard sous l''eau'
 couleur-ciel: 'ciel'
 couleur-brouillard: 'brouillard'
-liste: '&7Biomes personnalisés (&e{nombre}&7) : &e{biomes}'
-inconnu: '&7Biome &e{biome} &cinconnu&7.'
-pas-charge: '&7Le biome &e{biome} &7n''est pas encore chargé : redémarrez le serveur.'
-recharge: '&7Biomes &arechargés &7({nombre}), datapack régénéré : effet au &eprochain redémarrage&7.'
-ile-autre-serveur: '&7Cette île est &chébergée par le serveur {serveur}&7 : faites la modification &esur ce serveur&7.'
-selection-plusieurs-serveurs: '&7La sélection est &cà cheval sur plusieurs serveurs&7 : restez dans &eune seule île&7.'
+ligne-couleur: '&8 - &7{couleur} : &e{valeur}'
 
-# /shbiomecolors sans argument ou avec une sous-commande inconnue. {sous-commandes} : sous-commandes permises.
-admin-usage: '&7Utilisation : &e/shbiomecolors <{sous-commandes}>'
-admin-usage-info: '&7Utilisation : &e/shbiomecolors info <biome>'
+# /shbiomecolors get
+get-biome: '&7&l« &e&lSH &8&l» &7Biome ici : &e{biome}'
+get-jeu: '&7&l« &e&lSH &8&l» &7Biome du jeu &e{biome} &7(&edefaut &7: couleur calculée par le jeu) :'
+get-jeu-inconnu: '&7&l« &e&lSH &8&l» &7Biome &e{biome} &7d''un autre datapack : couleurs inconnues.'
 
-# /shbiomecolors reload
-recharge-reseau: '&7Le mode réseau (&ereseau.actif&7) demande un &eredémarrage&7 ; l''intervalle des zones en attente est pris tout de suite.'
-reload-erreur: '&7Rechargement &crefusé &7({fichier} : {erreur}). La configuration précédente est conservée.'
+# /shbiomecolors list. {biomes} : « nom (id) » ou « id ».
+liste: '&7&l« &e&lSH &8&l» &7Biomes personnalisés (&e{nombre}&7) : &e{biomes}'
+liste-vide: '&7&l« &e&lSH &8&l» &7Aucun biome personnalisé.'
 
 # /shbiomecolors info
-info-entete: '&7Couleurs du biome &e{biome} &7:'
+info-entete: '&7&l« &e&lSH &8&l» &7Biome &e{biome} &7:'
+info-nom: '&8 - &7Nom : &e{nom}'
+info-base: '&8 - &7Créé à partir de : &e{base}'
+info-charge: '&8 - &7État : &achargé'
+info-redemarrage: '&8 - &7État : &eactif au prochain redémarrage'
+info-zones: '&8 - &7Zones en attente : &e{nombre}'
+info-scan: '&8 - &7Dernier scan (il y a {minutes} min) : &e{chunks} chunks &7{mondes}'
+info-scan-aucun: '&8 - &7Pas encore de scan : &e/shbiomecolors scan'
 
 # /shbiomecolors pending
-pending-vide: '&7Aucune zone en attente.'
-pending-entete: '&7Zones en attente (&e{nombre}&7) :'
+pending-vide: '&7&l« &e&lSH &8&l» &7Aucune zone en attente.'
+pending-entete: '&7&l« &e&lSH &8&l» &7Zones en attente (&e{nombre}&7) :'
 pending-ligne: '&8 - &7{monde} &e{biome} &7de {min} à {max}'
+pending-en-cours: '&8 - &7En cours : &e{biome} &7{pourcent} % ({faits}/{chunks} chunks), {file} en file'
+
+# /shbiomecolors name
+nom-invalide: '&7&l« &c&lSH &8&l» &7Nom &cinvalide &7: un mot de 32 caractères au plus (lettres, chiffres, &e_ -&7).'
+nom-pris: '&7&l« &c&lSH &8&l» &7Le nom &c{nom} &7est déjà celui de &c{biome}&7.'
+nom-fait: '&7&l« &a&lSH &8&l» &7Le biome &a{biome} &7s''appelle maintenant &a{nom}&7.'
+
+# /shbiomecolors scan
+scan-deja: '&7&l« &6&lSH &8&l» &7Un scan est &6déjà en cours&7.'
+scan-debut: '&7&l« &e&lSH &8&l» &7Scan lancé : &e{fichiers} fichiers de région &7à lire.'
+scan-avancement: '&7&l« &e&lSH &8&l» &7Scan : &e{faits}/{fichiers} &7fichiers lus.'
+scan-fin: '&7&l« &a&lSH &8&l» &7Scan terminé en {secondes} s : {chunks} chunks lus, {erreurs} illisibles.'
+scan-ligne: '&8 - &e{biome} &7: {chunks} chunks {mondes}'
+scan-inutilises: '&7&l« &e&lSH &8&l» &7Biomes utilisés nulle part (&e{nombre}&7) : &e{biomes}'
+scan-inconnus: '&7&l« &6&lSH &8&l» &7Biomes trouvés dans les mondes mais absents de biomes.yml : &6{biomes}'
+
+# /shbiomecolors remove
+remove-scan-requis: '&7&l« &c&lSH &8&l» &7Lancez d''abord &c/shbiomecolors scan &7(le dernier est absent, trop ancien ou antérieur à une pose de ce biome).'
+remove-utilise: '&7&l« &c&lSH &8&l» &7Le biome &c{biome} &7est utilisé par &c{chunks} chunks &7: retrait refusé.'
+remove-attente: '&7&l« &c&lSH &8&l» &7Le biome &c{biome} &7a une &czone en attente &7ou une pose en cours : retrait refusé.'
+remove-fait: '&7&l« &a&lSH &8&l» &7Biome &a{biome} &7retiré de biomes.yml et du datapack : il disparaît au &aprochain redémarrage&7.'
+
+# /shbiomecolors reload
+recharge: '&7&l« &a&lSH &8&l» &7Fichiers &arechargés &7({nombre} biomes) : nouvelles couleurs au &eprochain redémarrage&7.'
+recharge-reseau: '&7&l« &e&lSH &8&l» &7Le mode réseau (&ereseau.actif&7) demande un &eredémarrage &7; l''intervalle des zones en attente est pris tout de suite.'
+reload-erreur: '&7&l« &c&lSH &8&l» &7Rechargement &crefusé &7({fichier} : {erreur}). La configuration précédente est conservée.'

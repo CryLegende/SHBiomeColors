@@ -1,35 +1,80 @@
-# SHBiomeColors - couleurs de biome personnalisées
+# SHBiomeColors - biomes aux couleurs personnalisées (herbe, feuillage, eau, ciel, brouillards)
 #
-# Les biomes sont enregistrés dans biomes.yml puis écrits dans un datapack (dossier datapack/)
-# chargé par le serveur au démarrage. Une couleur modifiée en jeu s'applique donc au prochain redémarrage.
+# Chaque biome personnalisé est dans biomes.yml, et sa définition dans le datapack (dossier datapack/) que le
+# serveur charge à son démarrage, avant les mondes. Un biome nouveau ou recoloré n'apparaît donc qu'après un
+# redémarrage ; une zone qui attend son biome reste dans en-attente.yml et elle est posée au démarrage suivant.
+# Un biome créé reprend toutes les propriétés du biome au centre de la sélection (température, humidité, pluie ou
+# neige, sons, particules, musique, mobs) : seules les couleurs demandées changent. Le jeu range les biomes par
+# cubes de 4x4x4 blocs : une couleur peut déborder jusqu'à 3 blocs autour de la sélection. Les joueurs Bedrock ne
+# voient pas ces couleurs.
 #
-# Commandes (la sélection WorldEdit du joueur reçoit le biome) :
-#   /setgrasscolor, /setfoliagecolor, /setwatercolor, /setwaterfogcolor, /setskycolor, /setfogcolor
-#       <#couleur|defaut> [biome:nom]   (la double barre //setgrasscolor... fonctionne aussi)
-#   /getbiomecolors                     couleurs du biome où se trouve le joueur
-#   /shbiomecolors list                 liste des biomes personnalisés (aussi : liste)
-#   /shbiomecolors reload               relit config.yml, messages.yml, biomes.yml et en-attente.yml, régénère le
-#                                       datapack (effet au redémarrage) et relance le contrôle des zones en attente.
-#                                       Si un fichier est invalide, rien n'est remplacé et le message donne le fichier
-#                                       et l'erreur. reseau.actif demande un redémarrage.
-#   /shbiomecolors info <biome>         les six couleurs d'un biome personnalisé
-#   /shbiomecolors pending              zones en attente d'un redémarrage ou de leur île
+# Commandes (/shbiomecolors, depuis la console aussi sauf get et set sans biome) :
+#   set <grass|foliage|water|waterfog|sky|fog> <#rrggbb|default> [biome]
+#       Joueur : la sélection WorldEdit reçoit le biome. Sans biome, un nouveau biome est créé à partir de celui du
+#       centre de la sélection. Avec un biome (identifiant ou nom), il change de couleur et la sélection le reçoit ;
+#       un identifiant qui n'existe pas encore crée le biome sous ce nom (cbc:<nom>).
+#       Console : biome obligatoire, seule sa couleur change.
+#       default : couleur du jeu (herbe et feuillage selon la température, eau #3f76e4, ciel et brouillards de la
+#       dimension).
+#   get                  biome et couleurs à votre position
+#   list                 biomes personnalisés
+#   info <biome>         couleurs, nom, biome d'origine, état, zones en attente et dernier scan d'un biome
+#   pending              zones en attente et pose en cours
+#   name <biome> <nom>   nom lisible pour le staff ; l'identifiant ne change jamais
+#   scan                 compte les chunks qui utilisent chaque biome, en lisant les fichiers de région
+#   remove <biome>       retire un biome que le dernier scan n'a trouvé nulle part (effet au prochain redémarrage)
+#   reload               relit config.yml, messages.yml, biomes.yml et en-attente.yml (nouvelles couleurs de
+#                        biomes.yml au prochain redémarrage) ; un fichier invalide ne remplace rien
 #
-# Permissions (op par défaut) :
-#   shbiomecolors.admin           toutes les commandes du plugin
-#   shbiomecolors.admin.list, .admin.reload, .admin.info, .admin.pending   une par sous-commande de /shbiomecolors
-#   shbiomecolors.grass, .foliage, .water, .waterfog, .sky, .fog           une par commande de couleur
-#   shbiomecolors.get             /getbiomecolors
+# Permissions (op par défaut) : shbiomecolors.admin donne tout ; une par sous-commande :
+#   shbiomecolors.admin.set, .get, .list, .info, .pending, .name, .scan, .remove, .reload
 #
 # Les textes sont dans messages.yml.
 
-# Volume maximal d'une sélection WorldEdit (en blocs) pour les commandes /set...color
+# Longueur de l'identifiant tiré au hasard d'un nouveau biome (cbc: suivi de ces caractères).
+identifiant-longueur: 8
+
+# Volume maximal d'une sélection pour /shbiomecolors set, en blocs.
 volume-max: 8000000
+
+pose:
+  # Travail d'une pose par tick, au plus : cellules (cubes de 4x4x4) examinées et millisecondes. La pose
+  # s'arrête au premier des deux atteint et reprend au tick suivant. Plus bas : pose plus lente mais plus douce.
+  cellules-par-tick: 2048
+  ms-par-tick: 3
+  # Chunks chargés en même temps, sans bloquer, pour une pose.
+  chargements-simultanes: 8
+  # Secondes entre deux messages d'avancement envoyés à celui qui a lancé la pose.
+  avancement-secondes: 5
+
+scan:
+  # Fichiers de région lus en même temps (un fil chacun, en priorité basse).
+  fils: 1
+  # Débit de lecture maximal des fichiers de région, en Mo par seconde.
+  mo-par-seconde: 40
+  # Chunks chargés en mémoire relus par tick à la fin du scan.
+  chunks-charges-par-tick: 50
+  # Secondes entre deux messages d'avancement.
+  avancement-secondes: 30
+  # Positions données en exemple pour chaque biome dans info.
+  exemples: 3
+  # Minutes pendant lesquelles un scan permet remove.
+  validite-minutes: 30
+
+demarrage:
+  # Après une mise à jour de Minecraft ou si le datapack n'a pas été chargé, un biome de biomes.yml peut manquer au
+  # serveur ; ses chunks deviendraient des plaines. true : le serveur s'arrête avant de charger les mondes et le dit
+  # dans la console. false : il démarre quand même et ces biomes sont perdus.
+  arret-si-biome-manquant: true
+
+datapack:
+  # Format du datapack quand la version du serveur ne peut pas être lue (sinon il suit le serveur tout seul).
+  format-secours: '121.0'
 
 # Mode réseau : plusieurs serveurs de jeu qui partagent les mêmes îles. Sans SHNetwork ni SHSkyBridge, cette section est sans effet.
 reseau:
   # Interrupteur général du mode réseau.
-  # Avec SHNetwork : chaque biome créé ou modifié par /set...color est envoyé aux autres serveurs, qui l'ajoutent
+  # Avec SHNetwork : chaque biome créé ou modifié par set est envoyé aux autres serveurs, qui l'ajoutent
   # à leur biomes.yml et à leur datapack (actif à leur prochain redémarrage) sans toucher à aucune zone. Au démarrage,
   # le serveur annonce ses biomes et reçoit ceux qui lui manquent ; un biome qui a d'autres couleurs ailleurs n'est
   # pas écrasé, il est signalé dans les logs.
@@ -39,3 +84,7 @@ reseau:
   # Avec SHSkyBridge : toutes les N secondes, nouvel essai des zones en attente gardées parce que leur île n'est pas
   # encore chargée ou n'est pas hébergée ici. 0 = pas de nouvel essai.
   relecture-zones: 60
+  # Secondes après le démarrage avant d'annoncer nos biomes aux autres serveurs.
+  annonce-secondes: 10
+  # Biomes par message envoyé aux autres serveurs.
+  biomes-par-message: 50

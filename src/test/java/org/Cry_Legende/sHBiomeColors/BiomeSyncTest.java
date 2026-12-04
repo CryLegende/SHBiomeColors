@@ -45,7 +45,7 @@ class BiomeSyncTest {
             this.name = name;
             this.store = new BiomeStore(dir.resolve(name).resolve("SHBiomeColors"));
             store.load();
-            this.sync = new BiomeSync(Logger.getLogger("test-" + name), store, this);
+            this.sync = new BiomeSync(Logger.getLogger("test-" + name), store, this, 50);
             sync.start();
         }
 
@@ -62,7 +62,7 @@ class BiomeSyncTest {
         }
 
         boolean datapackWritten() {
-            return Files.exists(store.packDir().resolve("pack.mcmeta"));
+            return Files.exists(store.packDir().resolve("data"));
         }
     }
 

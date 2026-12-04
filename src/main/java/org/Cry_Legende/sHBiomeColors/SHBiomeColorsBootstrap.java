@@ -1,29 +1,42 @@
 package org.Cry_Legende.sHBiomeColors;
 
+import io.papermc.paper.ServerBuildInfo;
 import io.papermc.paper.plugin.bootstrap.BootstrapContext;
 import io.papermc.paper.plugin.bootstrap.PluginBootstrap;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 
 /**
- * Exécuté avant le chargement des datapacks et des mondes : sans ça, les chunks utilisant
- * un biome personnalisé seraient chargés en "plains" et réenregistrés ainsi (perte définitive).
+ * Exécuté avant le chargement des datapacks et des mondes : sans ça, les chunks utilisant un biome personnalisé
+ * seraient chargés en plaines et réenregistrés ainsi (perte définitive).
  */
 public class SHBiomeColorsBootstrap implements PluginBootstrap {
 
     @Override
     public void bootstrap(BootstrapContext context) {
+        var log = context.getLogger();
         BiomeStore store = new BiomeStore(context.getDataDirectory());
         try {
-            store.load();
-            store.writeDatapack();
-            store.warnings.forEach(context.getLogger()::warn);
-            context.getLogger().info(store.all().size() + " biomes personnalisés ajoutés au datapack.");
+            List<String> adopted = store.load();
+            int[] format = packFormat(context.getDataDirectory(), log::warn);
+            int written = store.writeDatapack(format);
+            store.warnings.forEach(log::warn);
+            if (!adopted.isEmpty()) {
+                log.warn("{} biome(s) du datapack absent(s) de biomes.yml, repris : {}", adopted.size(), String.join(", ", adopted));
+            }
+            log.info("{} biomes personnalisés dans le datapack (format {}.{}), {} fichier(s) réécrit(s).",
+                store.all().size(), format[0], format[1], written);
         } catch (IOException | RuntimeException e) {
-            context.getLogger().error("Datapack SHBiomeColors impossible à générer : " + e);
-            // Le datapack déjà sur disque reste chargé : sans lui, les chunks à biome personnalisé repasseraient en plains
+            log.error("Datapack SHBiomeColors impossible à mettre à jour : {}", e.toString());
+            // Le datapack déjà sur disque reste chargé : sans lui, les chunks à biome personnalisé repasseraient en plaines
             if (!Files.exists(store.packDir().resolve("pack.mcmeta"))) {
                 return;
             }
@@ -33,8 +46,51 @@ public class SHBiomeColorsBootstrap implements PluginBootstrap {
             try {
                 event.registrar().discoverPack(store.packDir(), "biomes", c -> c.autoEnableOnServerStart(true));
             } catch (IOException e) {
-                context.getLogger().error("Datapack SHBiomeColors non chargé : " + e.getMessage());
+                log.error("Datapack SHBiomeColors non chargé : {}", e.getMessage());
             }
         });
+    }
+
+    /**
+     * Format des datapacks du serveur (version.json du jar), sinon datapack.format-secours de config.yml.
+     */
+    private static int[] packFormat(Path dataDir, java.util.function.Consumer<String> warn) {
+        String version = null;
+        try {
+            version = ServerBuildInfo.buildInfo().minecraftVersionId();
+        } catch (RuntimeException | LinkageError ignored) {
+            // version inconnue : le premier version.json qui donne un format sert
+        }
+        int[] format = BiomeJson.serverPackFormat(version, warn);
+        if (format != null) {
+            return format;
+        }
+        String fallback = readFallback(dataDir);
+        format = BiomeJson.parseFormat(fallback);
+        warn.accept("Format des datapacks du serveur introuvable : datapack.format-secours (" + fallback + ") utilisé.");
+        return format != null ? format : new int[] {121, 0};
+    }
+
+    private static String readFallback(Path dataDir) {
+        YamlConfiguration jar = new YamlConfiguration();
+        try (InputStream in = SHBiomeColorsBootstrap.class.getResourceAsStream("/config.yml")) {
+            if (in != null) {
+                jar.loadFromString(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+            }
+        } catch (IOException | InvalidConfigurationException ignored) {
+            // valeur du code en dernier recours
+        }
+        Path file = dataDir.resolve("config.yml");
+        if (Files.isRegularFile(file)) {
+            try {
+                YamlConfiguration server = new YamlConfiguration();
+                server.loadFromString(Files.readString(file, StandardCharsets.UTF_8));
+                server.setDefaults(jar);
+                return server.getString("datapack.format-secours");
+            } catch (IOException | InvalidConfigurationException ignored) {
+                // config.yml cassé : valeur du jar
+            }
+        }
+        return jar.getString("datapack.format-secours");
     }
 }

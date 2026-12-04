@@ -4,7 +4,7 @@
 
 # SHBiomeColors
 
-*Couleurs de biome personnalisées (herbe, feuillage, eau, ciel, brouillard) via un datapack généré au démarrage*
+*Biomes aux couleurs personnalisées (herbe, feuillage, eau, ciel, brouillards), posés sur une sélection WorldEdit*
 
 <img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
@@ -14,65 +14,68 @@
 
 ## Présentation
 
-Couleurs de biome personnalisées (herbe, feuillage, eau, ciel, brouillard) via un datapack généré au démarrage
+Le staff sélectionne une zone avec WorldEdit et lui donne une couleur d'herbe, de feuillage, d'eau, de ciel, de brouillard ou de brouillard sous l'eau. Le plugin crée pour cela un biome personnalisé qui reprend toutes les propriétés du biome d'origine (température, pluie ou neige, sons, particules, musique, mobs) et ne change que les couleurs demandées. Les joueurs Java voient ces couleurs sans pack de ressources ; les joueurs Bedrock ne les voient pas.
 
 Utilisé sur : **Opale**.
 
-## Dépendances
+## Fonctionnement
 
-- Optionnelles : `WorldEdit` ou `FastAsyncWorldEdit` (sélection des commandes `/set...color`), `SHNetwork`, `SHSkyBridge` et `SuperiorSkyblock2` (mode réseau)
+**Datapack.** Chaque biome est dans `biomes.yml` (identifiant, nom, biome d'origine, six couleurs) et sa définition complète dans le datapack `datapack/`, écrit avant le chargement des mondes et lu par le serveur à son démarrage. Un biome nouveau ou recoloré n'apparaît donc qu'après un redémarrage.
+
+**Rien ne se perd.** Le datapack ne fait que grandir : un biome retiré de `biomes.yml` à la main y est repris depuis le datapack, et seul `/shbiomecolors remove` en sort un biome, après un scan qui ne l'a trouvé dans aucun chunk. Chaque fichier est écrit dans un fichier temporaire puis renommé, et seulement si son contenu change ; une écriture qui échoue est signalée et ne change rien.
+
+**Mise à jour de Minecraft.** Le format du datapack suit la version du serveur. Avant le chargement des mondes, le plugin vérifie que chaque biome est bien chargé ; s'il en manque un, le serveur s'arrête avec un message clair (`demarrage.arret-si-biome-manquant`), au lieu de charger des chunks qui deviendraient des plaines. Un datapack invalide arrête aussi le serveur avant les mondes (contrôle du jeu).
+
+**Pose d'une zone.** La pose est étalée sur plusieurs ticks, chunk par chunk, avec des chunks chargés sans bloquer. Seules les cellules qui changent sont posées, et le joueur ne reçoit que les biomes de chaque chunk (comme avec `/fillbiome`), pas le chunk entier. Celui qui a lancé la pose en suit l'avancement. Une zone dont le biome n'est pas encore chargé attend dans `en-attente.yml` et elle est posée au démarrage suivant ; une pose interrompue par un arrêt reprend au démarrage.
+
+**Cubes de 4 blocs.** Le jeu range les biomes par cubes de 4×4×4 blocs : une couleur peut déborder jusqu'à 3 blocs autour de la sélection.
+
+**Scan.** `/shbiomecolors scan` lit les fichiers de région de chaque monde hors du fil principal, en priorité basse et avec un débit plafonné, puis relit les chunks chargés en mémoire. Il donne pour chaque biome le nombre de chunks qui l'utilisent, par monde, avec quelques positions.
 
 ## Mode réseau
 
 Pour plusieurs serveurs de jeu qui partagent les mêmes îles (chaque île a un seul serveur hôte). La section `reseau` de `config.yml` le règle ; `reseau.actif: false` le coupe entièrement.
 
-**Biomes partagés (avec SHNetwork).** Un biome créé ou modifié par `/set...color` est enregistré sur le serveur (biomes.yml et datapack) puis publié en entier sur le canal `shbiomecolors`. Les autres serveurs l'ajoutent à leur biomes.yml et à leur datapack, sans toucher à aucune zone et sans le republier ; un biome identique à celui qu'ils ont déjà ne change rien. Les nouvelles couleurs sont actives au prochain redémarrage de chaque serveur, comme en local.
+**Biomes partagés (avec SHNetwork).** Un biome créé ou recoloré est publié sur le canal `shbiomecolors`. Les autres serveurs l'ajoutent à leur `biomes.yml` et à leur datapack, sans toucher à aucune zone et sans le republier. Chaque serveur annonce ses biomes quelques secondes après son démarrage : ceux qui tournent lui envoient les biomes qui lui manquent. Un biome présent partout mais avec d'autres couleurs n'est jamais écrasé, il est signalé dans les logs.
 
-Le bus n'est pas durable (un serveur arrêté rate les messages). Pour rattraper, chaque serveur annonce ses biomes une dizaine de secondes après son démarrage : ceux qui tournent lui envoient les biomes qui lui manquent, et il reçoit la même chose en retour. Un biome présent partout mais avec d'autres couleurs n'est jamais écrasé, il est signalé dans les logs : refaire la commande de couleur aligne les serveurs. Ce rattrapage se rejoue à chaque redémarrage.
+**Hôte des îles (avec SHSkyBridge et SuperiorSkyblock2).** Une sélection dans une île hébergée par un autre serveur, ou à cheval sur plusieurs hôtes, est refusée. Une zone en attente n'est posée que si son île est hébergée ici ; sinon elle reste dans `en-attente.yml` et elle est revue toutes les `reseau.relecture-zones` secondes.
 
-**Hôte des îles (avec SHSkyBridge et SuperiorSkyblock2).**
-- Une commande `/set...color` dont la sélection est dans une île hébergée par un autre serveur, ou à cheval sur plusieurs hôtes, est refusée (messages `ile-autre-serveur` et `selection-plusieurs-serveurs`) : rien n'est modifié ni diffusé.
-- Une zone mise en attente d'un redémarrage n'est appliquée que si son île est hébergée ici. Sinon, ou si l'île est introuvable pour l'instant, la zone reste dans `en-attente.yml`, intacte ; elle est revue toutes les `reseau.relecture-zones` secondes (60 par défaut, 0 pour ne pas réessayer).
-- Un monde qui n'est pas un monde d'îles (spawn, lobby) n'est pas concerné.
+Sans SHNetwork ni SHSkyBridge, le plugin fonctionne comme sur un serveur seul.
 
-Limites : une zone en attente reste sur le serveur où la commande a été lancée, même si l'île change d'hôte avant le redémarrage ; une modification à la main de biomes.yml n'est pas diffusée.
+## Dépendances
 
-Sans SHNetwork ni SHSkyBridge, ou sans la section `reseau`, le plugin fonctionne comme sur un serveur seul : aucun canal, aucune vérification d'hôte.
+- Optionnelles : `WorldEdit` ou `FastAsyncWorldEdit` (sélection), `SHNetwork`, `SHSkyBridge` et `SuperiorSkyblock2` (mode réseau)
 
 ## Commandes
 
 | Commande | Alias | Description | Permission |
 |---|---|---|---|
-| `/setgrasscolor <#couleur\|defaut> [biome:nom]` | `//setgrasscolor` | Couleur de l'herbe de la sélection WorldEdit | `shbiomecolors.grass` |
-| `/setfoliagecolor` | `//setfoliagecolor` | Couleur du feuillage | `shbiomecolors.foliage` |
-| `/setwatercolor` | `//setwatercolor` | Couleur de l'eau | `shbiomecolors.water` |
-| `/setwaterfogcolor` | `//setwaterfogcolor` | Couleur du brouillard de l'eau | `shbiomecolors.waterfog` |
-| `/setskycolor` | `//setskycolor` | Couleur du ciel | `shbiomecolors.sky` |
-| `/setfogcolor` | `//setfogcolor` | Couleur du brouillard | `shbiomecolors.fog` |
-| `/getbiomecolors` | `//getbiomecolors` | Couleurs du biome où l'on se trouve | `shbiomecolors.get` |
-| `/shbiomecolors list` | `liste` | Liste des biomes personnalisés | `shbiomecolors.admin.list` |
-| `/shbiomecolors reload` | — | Relit `config.yml`, `messages.yml`, `biomes.yml` et `en-attente.yml`, régénère le datapack et relance le contrôle des zones en attente. Si un fichier est invalide, rien n'est remplacé. | `shbiomecolors.admin.reload` |
-| `/shbiomecolors info <biome>` | — | Les six couleurs d'un biome personnalisé | `shbiomecolors.admin.info` |
-| `/shbiomecolors pending` | — | Zones en attente d'un redémarrage ou de leur île | `shbiomecolors.admin.pending` |
+| `/shbiomecolors set <grass\|foliage\|water\|waterfog\|sky\|fog> <#rrggbb\|default> [biome]` | — | Joueur : la sélection reçoit le biome (nouveau biome tiré du centre de la sélection sans `[biome]`). Console : recolore le biome donné. | `shbiomecolors.admin.set` |
+| `/shbiomecolors get` | — | Biome et couleurs à sa position | `shbiomecolors.admin.get` |
+| `/shbiomecolors list` | — | Biomes personnalisés | `shbiomecolors.admin.list` |
+| `/shbiomecolors info <biome>` | — | Couleurs, nom, biome d'origine, état, zones en attente et dernier scan | `shbiomecolors.admin.info` |
+| `/shbiomecolors pending` | — | Zones en attente et pose en cours | `shbiomecolors.admin.pending` |
+| `/shbiomecolors name <biome> <nom>` | — | Nom lisible (l'identifiant ne change jamais) | `shbiomecolors.admin.name` |
+| `/shbiomecolors scan` | — | Chunks qui utilisent chaque biome | `shbiomecolors.admin.scan` |
+| `/shbiomecolors remove <biome>` | — | Retire un biome que le dernier scan n'a trouvé nulle part | `shbiomecolors.admin.remove` |
+| `/shbiomecolors reload` | — | Relit `config.yml`, `messages.yml`, `biomes.yml` et `en-attente.yml` | `shbiomecolors.admin.reload` |
 
-`/shbiomecolors` sans argument affiche les sous-commandes que l'on peut utiliser. Toutes les sous-commandes d'administration marchent depuis la console.
+Un biome se désigne par son identifiant (`cbc:lagon` ou `lagon`) ou par son nom. `/shbiomecolors` sans argument affiche les sous-commandes que l'on peut utiliser.
 
 ## Permissions
 
 | Permission | Description | Par défaut |
 |---|---|---|
 | `shbiomecolors.admin` | Toutes les commandes SHBiomeColors | `op` |
+| `shbiomecolors.admin.set` | `/shbiomecolors set` | `op` |
+| `shbiomecolors.admin.get` | `/shbiomecolors get` | `op` |
 | `shbiomecolors.admin.list` | `/shbiomecolors list` | `op` |
-| `shbiomecolors.admin.reload` | `/shbiomecolors reload` | `op` |
 | `shbiomecolors.admin.info` | `/shbiomecolors info` | `op` |
 | `shbiomecolors.admin.pending` | `/shbiomecolors pending` | `op` |
-| `shbiomecolors.grass` | `/setgrasscolor` | `op` |
-| `shbiomecolors.foliage` | `/setfoliagecolor` | `op` |
-| `shbiomecolors.water` | `/setwatercolor` | `op` |
-| `shbiomecolors.waterfog` | `/setwaterfogcolor` | `op` |
-| `shbiomecolors.sky` | `/setskycolor` | `op` |
-| `shbiomecolors.fog` | `/setfogcolor` | `op` |
-| `shbiomecolors.get` | `/getbiomecolors` | `op` |
+| `shbiomecolors.admin.name` | `/shbiomecolors name` | `op` |
+| `shbiomecolors.admin.scan` | `/shbiomecolors scan` | `op` |
+| `shbiomecolors.admin.remove` | `/shbiomecolors remove` | `op` |
+| `shbiomecolors.admin.reload` | `/shbiomecolors reload` | `op` |
 
 ## Configuration
 
@@ -84,7 +87,7 @@ plugins/SHBiomeColors/
 └── <a href="src/main/resources/messages.yml">messages.yml</a>
 </pre>
 
-Si `messages.yml` n'existe pas au démarrage, il est créé à partir du préfixe et de la section `messages:` de `config.yml` quand ils existent (textes déjà personnalisés conservés), puis complété par les valeurs du jar.
+Écrits par le plugin : `biomes.yml` (modifiable à la main, effet au prochain redémarrage), `en-attente.yml` et `datapack/` (à ne pas modifier à la main).
 
 ## Compilation
 

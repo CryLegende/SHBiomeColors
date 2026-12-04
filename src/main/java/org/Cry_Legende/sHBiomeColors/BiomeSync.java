@@ -26,17 +26,18 @@ import java.util.logging.Logger;
 final class BiomeSync {
 
     private static final Gson GSON = new Gson();
-    // Biomes par message : un serveur qui a tout raté ne reçoit pas un seul message énorme
-    private static final int BATCH = 50;
 
     private final Logger log;
     private final BiomeStore store;
     private final NetworkLink link;
+    // Biomes par message : un serveur qui a tout raté ne reçoit pas un seul message énorme
+    private final int batch;
 
-    BiomeSync(Logger log, BiomeStore store, NetworkLink link) {
+    BiomeSync(Logger log, BiomeStore store, NetworkLink link, int batch) {
         this.log = log;
         this.store = store;
         this.link = link;
+        this.batch = batch;
     }
 
     void start() {
@@ -101,8 +102,8 @@ final class BiomeSync {
             Map<String, Object> map = new LinkedHashMap<>();
             element.getAsJsonObject().entrySet().forEach(entry -> map.put(entry.getKey(), entry.getValue().getAsString()));
             CustomBiome incoming = CustomBiome.fromYaml(map, warnings);
-            // L'id sert de chemin dans le datapack : on ne laisse pas passer un message venu de l'extérieur avec ".."
-            if (incoming == null || incoming.id.contains("..")) {
+            // L'id sert de chemin dans le datapack : isValidId refuse déjà ".." et les chemins tordus
+            if (incoming == null) {
                 warnings.add("Biome sans id valide reçu de " + origin + " : ignoré (" + map.get("id") + ").");
                 continue;
             }
@@ -118,7 +119,7 @@ final class BiomeSync {
         if (changed) {
             try {
                 store.save();
-                store.writeDatapack();
+                store.writeDatapack(null);
             } catch (IOException e) {
                 log.severe("Sauvegarde des biomes reçus de " + origin + " impossible : " + e.getMessage());
             }
@@ -132,11 +133,11 @@ final class BiomeSync {
             if (signature == null) {
                 missing.add(biome);
             } else if (!signature.getAsString().equals(biome.signature())) {
-                log.warning("Biome " + biome.id + " différent sur " + origin + " : refaites la commande de couleur pour aligner les serveurs.");
+                log.warning("Biome " + biome.id + " différent sur " + origin + " : refaites /shbiomecolors set pour aligner les serveurs.");
             }
         }
-        for (int i = 0; i < missing.size(); i += BATCH) {
-            send(missing.subList(i, Math.min(missing.size(), i + BATCH)));
+        for (int i = 0; i < missing.size(); i += batch) {
+            send(missing.subList(i, Math.min(missing.size(), i + batch)));
         }
         if (!missing.isEmpty()) {
             log.info(missing.size() + " biomes envoyés à " + origin + " (il ne les avait pas).");

@@ -2,9 +2,9 @@ name: SHBiomeColors
 version: '${project.version}'
 main: org.Cry_Legende.sHBiomeColors.SHBiomeColors
 bootstrapper: org.Cry_Legende.sHBiomeColors.SHBiomeColorsBootstrap
-api-version: '1.21'
+api-version: '26.3'
 author: Cry_Legende
-description: Couleurs de biome personnalisées (herbe, feuillage, eau, ciel, brouillard) via un datapack généré au démarrage
+description: Biomes aux couleurs personnalisées (herbe, feuillage, eau, ciel, brouillards), posés sur une sélection WorldEdit
 dependencies:
   server:
     FastAsyncWorldEdit:
@@ -34,47 +34,39 @@ permissions:
     description: Toutes les commandes SHBiomeColors
     default: op
     children:
+      shbiomecolors.admin.set: true
+      shbiomecolors.admin.get: true
       shbiomecolors.admin.list: true
-      shbiomecolors.admin.reload: true
       shbiomecolors.admin.info: true
       shbiomecolors.admin.pending: true
-      shbiomecolors.grass: true
-      shbiomecolors.foliage: true
-      shbiomecolors.water: true
-      shbiomecolors.waterfog: true
-      shbiomecolors.sky: true
-      shbiomecolors.fog: true
-      shbiomecolors.get: true
+      shbiomecolors.admin.name: true
+      shbiomecolors.admin.scan: true
+      shbiomecolors.admin.remove: true
+      shbiomecolors.admin.reload: true
+  shbiomecolors.admin.set:
+    description: Colorer une sélection et recolorer un biome avec /shbiomecolors set
+    default: op
+  shbiomecolors.admin.get:
+    description: Voir le biome et ses couleurs à sa position avec /shbiomecolors get
+    default: op
   shbiomecolors.admin.list:
     description: Lister les biomes personnalisés avec /shbiomecolors list
     default: op
-  shbiomecolors.admin.reload:
-    description: Recharger la configuration et les biomes avec /shbiomecolors reload
-    default: op
   shbiomecolors.admin.info:
-    description: Voir les couleurs d'un biome personnalisé avec /shbiomecolors info
+    description: Voir le détail d'un biome avec /shbiomecolors info
     default: op
   shbiomecolors.admin.pending:
-    description: Voir les zones en attente avec /shbiomecolors pending
+    description: Voir les zones en attente et la pose en cours avec /shbiomecolors pending
     default: op
-  shbiomecolors.grass:
-    description: Changer la couleur de l'herbe avec /setgrasscolor
+  shbiomecolors.admin.name:
+    description: Nommer un biome avec /shbiomecolors name
     default: op
-  shbiomecolors.foliage:
-    description: Changer la couleur du feuillage avec /setfoliagecolor
+  shbiomecolors.admin.scan:
+    description: Compter les chunks de chaque biome avec /shbiomecolors scan
     default: op
-  shbiomecolors.water:
-    description: Changer la couleur de l'eau avec /setwatercolor
+  shbiomecolors.admin.remove:
+    description: Retirer un biome inutilisé avec /shbiomecolors remove
     default: op
-  shbiomecolors.waterfog:
-    description: Changer la couleur du brouillard de l'eau avec /setwaterfogcolor
-    default: op
-  shbiomecolors.sky:
-    description: Changer la couleur du ciel avec /setskycolor
-    default: op
-  shbiomecolors.fog:
-    description: Changer la couleur du brouillard avec /setfogcolor
-    default: op
-  shbiomecolors.get:
-    description: Voir les couleurs du biome où l'on se trouve avec /getbiomecolors
+  shbiomecolors.admin.reload:
+    description: Recharger les fichiers avec /shbiomecolors reload
     default: op
