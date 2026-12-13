@@ -86,10 +86,6 @@ final class CustomBiome {
         return biome;
     }
 
-    boolean sameColors(CustomBiome other) {
-        return Arrays.equals(colors, other.colors);
-    }
-
     /** Nom lisible s'il existe, sinon l'identifiant. */
     String display() {
         return name != null ? name : id;

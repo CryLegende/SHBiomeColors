@@ -106,7 +106,7 @@ final class BiomeJson {
     }
 
     /**
-     * Modèle d'un biome sans définition (ajouté à la main dans biomes.yml ou reçu d'un autre serveur) : biome
+     * Modèle d'un biome sans définition (ajouté à la main dans biomes.yml) : biome
      * tempéré sans génération ni mobs.
      */
     static JsonObject fallbackTemplate() {
