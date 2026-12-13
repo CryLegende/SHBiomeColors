@@ -209,11 +209,6 @@ final class BiomeStore {
         writeIfChanged(pendingFile(), yaml.saveToString());
     }
 
-    /** biomes.yml tel qu'il est en mémoire (mode réseau). */
-    synchronized void save() throws IOException {
-        writeBiomes(biomes.values());
-    }
-
     /**
      * Écrit la définition de chaque biome connu et pack.mcmeta, seulement ceux qui changent. Le modèle d'un biome est
      * sa définition actuelle ; sans définition lisible, le modèle commun ({@link BiomeJson#fallbackTemplate()}).
@@ -341,11 +336,6 @@ final class BiomeStore {
             }
         }
         return null;
-    }
-
-    /** Mode réseau et tests : remplace le biome en mémoire seulement. */
-    synchronized void put(CustomBiome biome) {
-        biomes.put(biome.id, biome);
     }
 
     synchronized List<CustomBiome> all() {

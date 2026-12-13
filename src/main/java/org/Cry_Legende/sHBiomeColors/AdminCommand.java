@@ -218,9 +218,6 @@ final class AdminCommand implements BasicCommand {
             plugin.send(sender, "erreur-enregistrement", "{erreur}", String.valueOf(e.getMessage()));
             return false;
         }
-        if (plugin.sync() != null) {
-            plugin.sync().publish(biome);
-        }
         return true;
     }
 
@@ -258,11 +255,6 @@ final class AdminCommand implements BasicCommand {
         long max = plugin.config().getLong("volume-max", 8_000_000L);
         if (zone.volume() > max) {
             plugin.send(player, "selection-trop-grande", "{volume}", String.valueOf(zone.volume()), "{max}", String.valueOf(max));
-            return null;
-        }
-        String[] refusal = plugin.hostRefusal(player.getWorld(), zone);
-        if (refusal != null) {
-            plugin.send(player, refusal[0], Arrays.copyOfRange(refusal, 1, refusal.length));
             return null;
         }
         return zone;
@@ -546,9 +538,7 @@ final class AdminCommand implements BasicCommand {
             plugin.getLogger().warning("Fichiers relus avec erreur : " + e.getMessage());
         }
         plugin.store().warnings.forEach(plugin.getLogger()::warning);
-        plugin.scheduleZoneRetry();
         Bukkit.getWorlds().forEach(world -> plugin.queuePending(world, true));
         plugin.send(sender, "recharge", "{nombre}", String.valueOf(plugin.store().all().size()));
-        plugin.send(sender, "recharge-reseau");
     }
 }

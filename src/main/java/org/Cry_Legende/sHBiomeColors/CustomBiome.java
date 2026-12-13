@@ -96,20 +96,6 @@ final class CustomBiome {
     }
 
     /**
-     * Les six couleurs sur une ligne, dans l'ordre de {@link ColorType} : sert à comparer un biome d'un serveur à l'autre.
-     */
-    String signature() {
-        StringBuilder sb = new StringBuilder();
-        for (ColorType type : ColorType.values()) {
-            if (sb.length() > 0) {
-                sb.append(',');
-            }
-            sb.append(hex(get(type)));
-        }
-        return sb.toString();
-    }
-
-    /**
      * Identifiant utilisable comme chemin dans le datapack : minuscules, chiffres, {@code _ - . /}, jamais
      * {@code ..}, ni chemin vide, ni barre en tête, en fin ou doublée.
      */

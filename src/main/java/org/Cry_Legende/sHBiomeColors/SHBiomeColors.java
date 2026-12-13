@@ -4,9 +4,6 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
-import org.Cry_Legende.sHBiomeColors.network.HostGuard;
-import org.Cry_Legende.sHBiomeColors.network.ShNetworkLink;
-import org.Cry_Legende.sHBiomeColors.network.SkyBridgeHostGuard;
 import org.apache.logging.log4j.LogManager;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -22,7 +19,6 @@ import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.permissions.Permission;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.bukkit.scheduler.BukkitTask;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -39,10 +35,6 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
     private Messages messages;
     private ZoneApplier applier;
     private RegionScanner scanner;
-    private BukkitTask zoneRetryTask;
-    // Mode réseau : null tant que SHNetwork (partage des biomes) ou SHSkyBridge (hôte des îles) n'est pas là
-    private BiomeSync sync;
-    private HostGuard hostGuard;
     // config.yml lu par FichierConfig : complété des options nouvelles du jar, valeurs du jar par défaut
     private volatile YamlConfiguration config = new YamlConfiguration();
     // Fin de la dernière pose de chaque biome depuis le démarrage : un scan plus ancien ne permet pas de le retirer
@@ -159,11 +151,8 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
         AdminCommand command = new AdminCommand(this);
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS,
             event -> event.registrar().register("shbiomecolors", "Biomes aux couleurs personnalisées", List.of(), command));
-        // Après le démarrage complet : SHNetwork et SHSkyBridge sont actifs, tous les mondes sont là
-        Bukkit.getScheduler().runTask(this, () -> {
-            openNetwork();
-            Bukkit.getWorlds().forEach(world -> queuePending(world, false));
-        });
+        // Après le démarrage complet : tous les mondes sont là
+        Bukkit.getScheduler().runTask(this, () -> Bukkit.getWorlds().forEach(world -> queuePending(world, false)));
     }
 
     @Override
@@ -194,61 +183,6 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
         }
     }
 
-    /**
-     * Mode réseau : seulement si reseau.actif et si SHNetwork / SHSkyBridge sont chargés. Sans eux rien ne change.
-     */
-    private void openNetwork() {
-        if (!config.getBoolean("reseau.actif", true)) {
-            return;
-        }
-        var plugins = Bukkit.getPluginManager();
-        if (plugins.isPluginEnabled("SHNetwork")) {
-            try {
-                sync = new BiomeSync(getLogger(), store, ShNetworkLink.open(), Math.max(1, config.getInt("reseau.biomes-par-message", 50)));
-                sync.start();
-                // Laisse le temps au bus de se connecter avant d'annoncer nos biomes
-                Bukkit.getScheduler().runTaskLater(this, () -> sync.hello(), Math.max(1, config.getLong("reseau.annonce-secondes", 10)) * 20L);
-                getLogger().info("Mode réseau : les biomes sont partagés avec les autres serveurs.");
-            } catch (LinkageError | RuntimeException e) {
-                sync = null;
-                getLogger().warning("SHNetwork présent mais inutilisable, biomes non partagés : " + e);
-            }
-        }
-        if (plugins.isPluginEnabled("SHSkyBridge") && plugins.isPluginEnabled("SuperiorSkyblock2")) {
-            try {
-                hostGuard = SkyBridgeHostGuard.open();
-                getLogger().info("Mode réseau : seules les zones des îles hébergées par ce serveur sont modifiées.");
-                scheduleZoneRetry();
-            } catch (LinkageError | RuntimeException e) {
-                hostGuard = null;
-                getLogger().warning("SHSkyBridge présent mais inutilisable, hôte des îles non vérifié : " + e);
-            }
-        }
-    }
-
-    /**
-     * Mode réseau avec SHSkyBridge : relance périodique des zones en attente. Appelé à l'activation et au reload,
-     * qui annule le timer précédent pour prendre le nouvel intervalle.
-     */
-    void scheduleZoneRetry() {
-        if (zoneRetryTask != null) {
-            zoneRetryTask.cancel();
-            zoneRetryTask = null;
-        }
-        if (hostGuard == null) {
-            return;
-        }
-        int interval = config.getInt("reseau.relecture-zones", 60);
-        if (interval > 0) {
-            long ticks = interval * 20L;
-            zoneRetryTask = Bukkit.getScheduler().runTaskTimer(this, () -> {
-                if (!store.pending().isEmpty()) {
-                    Bukkit.getWorlds().forEach(world -> queuePending(world, true));
-                }
-            }, ticks, ticks);
-        }
-    }
-
     // ------------------------------------------------------------------ zones
 
     @EventHandler
@@ -261,7 +195,7 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
     /**
      * Met en file les zones en attente de ce monde dont le biome est chargé.
      *
-     * @param silent vrai pour les passages répétés du mode réseau : les zones gardées ne sont pas signalées à chaque fois
+     * @param silent vrai pour un passage répété : les zones gardées ne sont pas signalées à chaque fois
      */
     void queuePending(World world, boolean silent) {
         for (Zone zone : store.pending()) {
@@ -275,46 +209,8 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
                 }
                 continue;
             }
-            if (hostedHere(world, zone, silent)) {
-                applier.enqueue(zone, world, biome, null);
-            }
+            applier.enqueue(zone, world, biome, null);
         }
-    }
-
-    /**
-     * Mode réseau : une zone en attente n'est posée que dans une île hébergée ici (ailleurs, ses chunks ne sont
-     * pas à jour). Sinon elle reste en attente, intacte, et sera revue au prochain passage.
-     */
-    private boolean hostedHere(World world, Zone zone, boolean silent) {
-        if (hostGuard == null) {
-            return true;
-        }
-        HostGuard.Result result = hostGuard.check(world, zone.minX(), zone.minY(), zone.minZ(), zone.maxX(), zone.maxY(), zone.maxZ());
-        if (result.kind() == HostGuard.Kind.LOCAL) {
-            return true;
-        }
-        if (!silent) {
-            String reason = switch (result.kind()) {
-                case REMOTE -> "île hébergée par " + result.host();
-                case MIXED -> "zone à cheval sur plusieurs serveurs";
-                default -> "île introuvable pour l'instant";
-            };
-            getLogger().info("Zone en attente gardée dans " + world.getName() + " : " + reason + ".");
-        }
-        return false;
-    }
-
-    /** Mode réseau : null si la sélection peut être modifiée ici, sinon le message à envoyer (clé et valeurs). */
-    String[] hostRefusal(World world, Zone zone) {
-        if (hostGuard == null) {
-            return null;
-        }
-        HostGuard.Result result = hostGuard.check(world, zone.minX(), zone.minY(), zone.minZ(), zone.maxX(), zone.maxY(), zone.maxZ());
-        return switch (result.kind()) {
-            case REMOTE -> new String[] {"ile-autre-serveur", "{serveur}", result.host()};
-            case MIXED -> new String[] {"selection-plusieurs-serveurs"};
-            default -> null;
-        };
     }
 
     void markPainted(String biomeId) {
@@ -350,10 +246,6 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
 
     RegionScanner scanner() {
         return scanner;
-    }
-
-    BiomeSync sync() {
-        return sync;
     }
 
     void reloadConfigFiles() throws IOException, InvalidConfigurationException {

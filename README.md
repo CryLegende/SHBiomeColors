@@ -32,19 +32,9 @@ Utilisé sur : **Opale**.
 
 **Scan.** `/shbiomecolors scan` lit les fichiers de région de chaque monde hors du fil principal, en priorité basse et avec un débit plafonné, puis relit les chunks chargés en mémoire. Il donne pour chaque biome le nombre de chunks qui l'utilisent, par monde, avec quelques positions.
 
-## Mode réseau
-
-Pour plusieurs serveurs de jeu qui partagent les mêmes îles (chaque île a un seul serveur hôte). La section `reseau` de `config.yml` le règle ; `reseau.actif: false` le coupe entièrement.
-
-**Biomes partagés (avec SHNetwork).** Un biome créé ou recoloré est publié sur le canal `shbiomecolors`. Les autres serveurs l'ajoutent à leur `biomes.yml` et à leur datapack, sans toucher à aucune zone et sans le republier. Chaque serveur annonce ses biomes quelques secondes après son démarrage : ceux qui tournent lui envoient les biomes qui lui manquent. Un biome présent partout mais avec d'autres couleurs n'est jamais écrasé, il est signalé dans les logs.
-
-**Hôte des îles (avec SHSkyBridge et SuperiorSkyblock2).** Une sélection dans une île hébergée par un autre serveur, ou à cheval sur plusieurs hôtes, est refusée. Une zone en attente n'est posée que si son île est hébergée ici ; sinon elle reste dans `en-attente.yml` et elle est revue toutes les `reseau.relecture-zones` secondes.
-
-Sans SHNetwork ni SHSkyBridge, le plugin fonctionne comme sur un serveur seul.
-
 ## Dépendances
 
-- Optionnelles : `WorldEdit` ou `FastAsyncWorldEdit` (sélection), `SHNetwork`, `SHSkyBridge` et `SuperiorSkyblock2` (mode réseau)
+- Optionnelles : `WorldEdit` ou `FastAsyncWorldEdit` (sélection)
 
 ## Commandes
 

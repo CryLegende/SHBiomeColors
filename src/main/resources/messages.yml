@@ -28,8 +28,6 @@ pose-attente: '&7&l« &e&lSH &8&l» &7La zone recevra &e{biome} &7au &eprochain 
 pose-file: '&7&l« &e&lSH &8&l» &7Pose de &e{biome} &7lancée : &e{chunks} chunks&7, {avant} pose(s) avant elle.'
 pose-avancement: '&7&l« &e&lSH &8&l» &7Pose de &e{biome} &7: &e{pourcent} % &7({faits}/{chunks} chunks).'
 pose-fin: '&7&l« &a&lSH &8&l» &7Pose de &a{biome} &7terminée : {cellules} cellules changées en {secondes} s.'
-ile-autre-serveur: '&7&l« &c&lSH &8&l» &7Cette île est &chébergée par le serveur {serveur}&7 : faites la modification &esur ce serveur&7.'
-selection-plusieurs-serveurs: '&7&l« &c&lSH &8&l» &7La sélection est &cà cheval sur plusieurs serveurs&7 : restez dans &eune seule île&7.'
 
 # Nom de chaque couleur dans {couleur}
 couleur-herbe: 'herbe'
@@ -87,5 +85,4 @@ remove-fait: '&7&l« &a&lSH &8&l» &7Biome &a{biome} &7retiré de biomes.yml et 
 
 # /shbiomecolors reload
 recharge: '&7&l« &a&lSH &8&l» &7Fichiers &arechargés &7({nombre} biomes) : nouvelles couleurs au &eprochain redémarrage&7.'
-recharge-reseau: '&7&l« &e&lSH &8&l» &7Le mode réseau (&ereseau.actif&7) demande un &eredémarrage &7; l''intervalle des zones en attente est pris tout de suite.'
 reload-erreur: '&7&l« &c&lSH &8&l» &7Rechargement &crefusé &7({fichier} : {erreur}). La configuration précédente est conservée.'

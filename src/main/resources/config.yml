@@ -70,21 +70,3 @@ demarrage:
 datapack:
   # Format du datapack quand la version du serveur ne peut pas être lue (sinon il suit le serveur tout seul).
   format-secours: '121.0'
-
-# Mode réseau : plusieurs serveurs de jeu qui partagent les mêmes îles. Sans SHNetwork ni SHSkyBridge, cette section est sans effet.
-reseau:
-  # Interrupteur général du mode réseau.
-  # Avec SHNetwork : chaque biome créé ou modifié par set est envoyé aux autres serveurs, qui l'ajoutent
-  # à leur biomes.yml et à leur datapack (actif à leur prochain redémarrage) sans toucher à aucune zone. Au démarrage,
-  # le serveur annonce ses biomes et reçoit ceux qui lui manquent ; un biome qui a d'autres couleurs ailleurs n'est
-  # pas écrasé, il est signalé dans les logs.
-  # Avec SHSkyBridge : une sélection n'est modifiée que dans une île hébergée par ce serveur, et une zone en attente
-  # d'un redémarrage ne s'applique que dans une île hébergée ici (sinon elle reste en attente, intacte).
-  actif: true
-  # Avec SHSkyBridge : toutes les N secondes, nouvel essai des zones en attente gardées parce que leur île n'est pas
-  # encore chargée ou n'est pas hébergée ici. 0 = pas de nouvel essai.
-  relecture-zones: 60
-  # Secondes après le démarrage avant d'annoncer nos biomes aux autres serveurs.
-  annonce-secondes: 10
-  # Biomes par message envoyé aux autres serveurs.
-  biomes-par-message: 50
