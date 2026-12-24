@@ -25,8 +25,8 @@ public class SHBiomeColorsBootstrap implements PluginBootstrap {
         var log = context.getLogger();
         BiomeStore store = new BiomeStore(context.getDataDirectory());
         String version = minecraftVersion();
-        BiomeJson.learnPlaces(BiomeJson::gameBiome);
         try {
+            BiomeJson.learnPlaces(BiomeJson::gameBiome);
             List<String> adopted = store.load();
             if (store.refusedBy(version)) {
                 log.warn("Le démarrage précédent en {} s'est arrêté avant les mondes : {} définition(s) de biome refaite(s) à partir de celles"
@@ -40,9 +40,10 @@ public class SHBiomeColorsBootstrap implements PluginBootstrap {
             }
             log.info("{} biomes personnalisés dans le datapack (format {}.{}), {} fichier(s) réécrit(s).",
                 store.all().size(), format[0], format[1], written);
-        } catch (IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException | LinkageError e) {
             log.error("Datapack SHBiomeColors impossible à mettre à jour : {}", e.toString());
-            // Le datapack déjà sur disque reste chargé : sans lui, les chunks à biome personnalisé repasseraient en plaines
+            // Rien ne sort d'ici : le serveur se passerait du plugin. Le datapack déjà sur disque reste chargé, sans lui les chunks à
+            // biome personnalisé repasseraient en plaines
             if (!Files.exists(store.packDir().resolve("pack.mcmeta"))) {
                 return;
             }
