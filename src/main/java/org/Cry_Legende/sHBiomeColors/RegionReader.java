@@ -23,6 +23,8 @@ final class RegionReader {
 
     private static final Pattern FILE = Pattern.compile("r\\.(-?\\d+)\\.(-?\\d+)\\.mca");
 
+    private static final Pattern OTHER = Pattern.compile("r\\.-?\\d+\\.-?\\d+\\.(?!mca$)[a-z0-9]+");
+
     /** Reçoit chaque chunk lu : coordonnées de chunk et biomes de ses palettes. */
     interface Visitor {
         void chunk(int chunkX, int chunkZ, Set<String> biomes);
@@ -42,6 +44,11 @@ final class RegionReader {
     static int[] regionOf(Path file) {
         Matcher matcher = FILE.matcher(file.getFileName().toString());
         return matcher.matches() ? new int[] {Integer.parseInt(matcher.group(1)), Integer.parseInt(matcher.group(2))} : null;
+    }
+
+    /** Vrai pour un fichier de région rangé dans un autre format (r.X.Z.linear) : ce qu'il contient n'est pas connu. */
+    static boolean otherFormat(Path file) {
+        return OTHER.matcher(file.getFileName().toString()).matches();
     }
 
     static Counts read(Path file, Visitor visitor) throws IOException {

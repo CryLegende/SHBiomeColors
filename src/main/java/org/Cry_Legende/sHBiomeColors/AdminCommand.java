@@ -434,6 +434,10 @@ final class AdminCommand implements BasicCommand {
             plugin.send(sender, "remove-scan-requis");
             return;
         }
+        if (scan.errors() > 0) {
+            plugin.send(sender, "remove-scan-incomplet", "{erreurs}", String.valueOf(scan.errors()), "{biome}", plugin.display(biome.id));
+            return;
+        }
         int chunks = scan.of(biome.id).chunks();
         if (chunks > 0) {
             plugin.send(sender, "remove-utilise", "{biome}", plugin.display(biome.id), "{chunks}", String.valueOf(chunks));
@@ -456,6 +460,7 @@ final class AdminCommand implements BasicCommand {
         String seconds = String.valueOf((result.finished() - result.started()) / 1000);
         plugin.getLogger().info("Scan terminé en " + seconds + " s : " + result.files() + " fichiers, " + result.chunks() + " chunks lus, "
             + result.errors() + " illisibles, " + result.oldFormat() + " d'avant 1.18.");
+        result.unread().forEach(file -> plugin.getLogger().info("  pas lu : " + file));
         List<String> unused = new ArrayList<>();
         List<String> lines = new ArrayList<>();
         for (CustomBiome biome : plugin.store().all()) {

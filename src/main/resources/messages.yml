@@ -79,6 +79,7 @@ scan-inconnus: '&7&l« &6&lSH &8&l» &7Biomes trouvés dans les mondes mais abse
 
 # /shbiomecolors remove
 remove-scan-requis: '&7&l« &c&lSH &8&l» &7Lancez d''abord &c/shbiomecolors scan &7(le dernier est absent, trop ancien ou antérieur à une pose de ce biome).'
+remove-scan-incomplet: '&7&l« &c&lSH &8&l» &7Le dernier scan n''a pas pu lire &c{erreurs} chunk(s) ou fichier(s) &7(nommés en console) : impossible d''être sûr que &c{biome} &7ne sert nulle part.'
 remove-utilise: '&7&l« &c&lSH &8&l» &7Le biome &c{biome} &7est utilisé par &c{chunks} chunks &7: retrait refusé.'
 remove-attente: '&7&l« &c&lSH &8&l» &7Le biome &c{biome} &7a une &czone en attente &7ou une pose en cours : retrait refusé.'
 remove-fait: '&7&l« &a&lSH &8&l» &7Biome &a{biome} &7retiré de biomes.yml et du datapack : il disparaît au &aprochain redémarrage&7.'

@@ -21,8 +21,10 @@
 #   info <biome>         couleurs, nom, biome d'origine, état, zones en attente et dernier scan d'un biome
 #   pending              zones en attente et pose en cours
 #   name <biome> <nom>   nom lisible pour le staff ; l'identifiant ne change jamais
-#   scan                 compte les chunks qui utilisent chaque biome, en lisant les fichiers de région
-#   remove <biome>       retire un biome que le dernier scan n'a trouvé nulle part (effet au prochain redémarrage)
+#   scan                 compte les chunks qui utilisent chaque biome, en lisant tous les fichiers de région du dossier
+#                        du serveur, mondes pas chargés et mondes de fête rangés compris
+#   remove <biome>       retire un biome que le dernier scan n'a trouvé nulle part (effet au prochain redémarrage) ;
+#                        refusé si le scan n'a pas pu tout lire
 #   reload               relit config.yml, messages.yml, biomes.yml et en-attente.yml (nouvelles couleurs de
 #                        biomes.yml au prochain redémarrage) ; un fichier invalide ne remplace rien
 #
