@@ -1,6 +1,8 @@
 package org.Cry_Legende.sHBiomeColors;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import org.Cry_Legende.socle.Ecriture;
 import org.Cry_Legende.socle.FichierConfig;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -198,7 +200,7 @@ final class BiomeStore {
             }
             JsonObject old = template(biome.id);
             for (String key : List.of("temperature", "downfall", "has_precipitation")) {
-                if (model.has(key) && old.has(key) && model.get(key).isJsonPrimitive() && old.get(key).isJsonPrimitive()) {
+                if (sameKind(model.get(key), old.get(key))) {
                     model.add(key, old.get(key));
                 }
             }
@@ -207,6 +209,12 @@ final class BiomeStore {
             }
         }
         return rebuilt;
+    }
+
+    /** Deux nombres, ou deux vrai/faux : l'ancienne valeur a encore sa place dans la définition refaite. */
+    private static boolean sameKind(JsonElement a, JsonElement b) {
+        return a instanceof JsonPrimitive x && b instanceof JsonPrimitive y
+                && (x.isNumber() && y.isNumber() || x.isBoolean() && y.isBoolean());
     }
 
     /** Un biome peut venir d'un autre biome du plugin, qui vient lui-même d'un biome du jeu. */

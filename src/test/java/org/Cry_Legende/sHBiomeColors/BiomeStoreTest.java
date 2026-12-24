@@ -252,6 +252,18 @@ class BiomeStoreTest {
         assertEquals("#0000ff", second.getAsJsonObject("visuals").get("minecraft:sky_color").getAsString());
     }
 
+    @Test
+    void aValueOfAnotherKindIsNotKeptInARebuiltDefinition() throws IOException {
+        BiomeStore store = legacyStore();
+        JsonObject old = BiomeJson.parse(Files.readString(store.biomeFile("cbc:0x2ovede")));
+        old.addProperty("temperature", "tiède");
+        Files.writeString(store.biomeFile("cbc:0x2ovede"), BiomeJson.text(old));
+        BiomeJson.learnPlaces(BiomeStoreTest::nextGame);
+        store.rebuild(BiomeStoreTest::nextGame);
+        JsonObject rebuilt = BiomeJson.parse(Files.readString(store.biomeFile("cbc:0x2ovede")));
+        assertTrue(rebuilt.getAsJsonPrimitive("temperature").isNumber(), "le jeu refuserait encore cette définition");
+    }
+
     // ------------------------------------------------------------------ dossiers lus par le scan
 
     @Test
