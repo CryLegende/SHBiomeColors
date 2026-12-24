@@ -24,9 +24,15 @@ public class SHBiomeColorsBootstrap implements PluginBootstrap {
     public void bootstrap(BootstrapContext context) {
         var log = context.getLogger();
         BiomeStore store = new BiomeStore(context.getDataDirectory());
+        String version = minecraftVersion();
+        BiomeJson.learnPlaces(BiomeJson::gameBiome);
         try {
             List<String> adopted = store.load();
-            int[] format = packFormat(context.getDataDirectory(), log::warn);
+            if (store.refusedBy(version)) {
+                log.warn("Le démarrage précédent en {} s'est arrêté avant les mondes : {} définition(s) de biome refaite(s) à partir de celles"
+                    + " du jeu, couleurs gardées.", version, store.rebuild(BiomeJson::gameBiome));
+            }
+            int[] format = packFormat(version, context.getDataDirectory(), log::warn);
             int written = store.writeDatapack(format);
             store.warnings.forEach(log::warn);
             if (!adopted.isEmpty()) {
@@ -51,16 +57,19 @@ public class SHBiomeColorsBootstrap implements PluginBootstrap {
         });
     }
 
+    /** « 26.4 », ou null si le serveur ne le dit pas : le premier version.json qui donne un format sert alors. */
+    static String minecraftVersion() {
+        try {
+            return ServerBuildInfo.buildInfo().minecraftVersionId();
+        } catch (RuntimeException | LinkageError e) {
+            return null;
+        }
+    }
+
     /**
      * Format des datapacks du serveur (version.json du jar), sinon datapack.format-secours de config.yml.
      */
-    private static int[] packFormat(Path dataDir, java.util.function.Consumer<String> warn) {
-        String version = null;
-        try {
-            version = ServerBuildInfo.buildInfo().minecraftVersionId();
-        } catch (RuntimeException | LinkageError ignored) {
-            // version inconnue : le premier version.json qui donne un format sert
-        }
+    private static int[] packFormat(String version, Path dataDir, java.util.function.Consumer<String> warn) {
         int[] format = BiomeJson.serverPackFormat(version, warn);
         if (format != null) {
             return format;
@@ -68,7 +77,7 @@ public class SHBiomeColorsBootstrap implements PluginBootstrap {
         String fallback = readFallback(dataDir);
         format = BiomeJson.parseFormat(fallback);
         warn.accept("Format des datapacks du serveur introuvable : datapack.format-secours (" + fallback + ") utilisé.");
-        return format != null ? format : new int[] {121, 0};
+        return format != null ? format : new int[] {129, 0};
     }
 
     private static String readFallback(Path dataDir) {

@@ -1,15 +1,15 @@
 package org.Cry_Legende.sHBiomeColors;
 
 import com.google.gson.JsonObject;
+import org.Cry_Legende.socle.Ecriture;
+import org.Cry_Legende.socle.FichierConfig;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 /**
@@ -74,7 +75,7 @@ final class BiomeStore {
     synchronized List<String> load() throws IOException {
         Files.createDirectories(dataDir);
         // Lecture stricte avant de toucher à l'état : un YAML cassé ne doit vider ni les biomes ni le datapack
-        YamlConfiguration pendingYaml = Files.exists(pendingFile()) ? read(pendingFile()) : null;
+        YamlConfiguration pendingYaml = read(pendingFile());
         YamlConfiguration biomesYaml = Files.exists(biomesFile()) ? read(biomesFile()) : null;
 
         biomes.clear();
@@ -91,14 +92,12 @@ final class BiomeStore {
                 }
             }
         }
-        if (pendingYaml != null) {
-            for (Map<?, ?> map : pendingYaml.getMapList("zones")) {
-                Zone zone = Zone.fromYaml(map);
-                if (zone == null) {
-                    warnings.add("Zone en attente incomplète ignorée : " + map);
-                } else {
-                    pending.add(zone);
-                }
+        for (Map<?, ?> map : pendingYaml.getMapList("zones")) {
+            Zone zone = Zone.fromYaml(map);
+            if (zone == null) {
+                warnings.add("Zone en attente incomplète ignorée : " + map);
+            } else {
+                pending.add(zone);
             }
         }
 
@@ -148,17 +147,79 @@ final class BiomeStore {
         return ids;
     }
 
-    /**
-     * Lit un YAML en échouant s'il est invalide (loadConfiguration rend alors une configuration vide en silence).
-     */
+    /** Lit un YAML en échouant s'il est invalide, avec l'erreur en français. */
     private static YamlConfiguration read(Path file) throws IOException {
-        YamlConfiguration yaml = new YamlConfiguration();
         try {
-            yaml.loadFromString(Files.readString(file, StandardCharsets.UTF_8));
+            return FichierConfig.lire(file);
         } catch (InvalidConfigurationException e) {
-            throw new IOException(file.getFileName() + " illisible : " + e.getMessage(), e);
+            throw new IOException(e.getMessage(), e);
         }
-        return yaml;
+    }
+
+    // ------------------------------------------------------------------ version du jeu
+
+    private Path versionFile() {
+        return dataDir.resolve("version-du-jeu.txt");
+    }
+
+    /**
+     * À appeler avant de donner le datapack au serveur. Vrai si le démarrage précédent avec cette version du jeu ne s'est jamais
+     * rendu jusqu'aux mondes, alors que la version d'avant chargeait ces biomes : elle refuse sans doute leurs définitions.
+     */
+    synchronized boolean refusedBy(String version) throws IOException {
+        List<String> lines = Files.isRegularFile(versionFile()) ? Files.readAllLines(versionFile()) : List.of();
+        if (lines.isEmpty() || version == null || lines.getFirst().equals(version)) {
+            return false;
+        }
+        if (lines.size() > 1 && lines.get(1).equals(version)) {
+            return true;
+        }
+        Ecriture.ecrire(versionFile(), lines.getFirst() + "\n" + version + "\n");
+        return false;
+    }
+
+    /** Le serveur a chargé tous les biomes avec cette version du jeu. */
+    synchronized void acceptedBy(String version) throws IOException {
+        writeIfChanged(versionFile(), version + "\n");
+    }
+
+    /**
+     * Refait chaque définition à partir d'un biome de cette version du jeu : son biome d'origine, sinon le biome vide (aucun mob,
+     * aucune décoration). Les couleurs, la température et la pluie sont gardées.
+     *
+     * @return nombre de définitions refaites
+     */
+    synchronized int rebuild(Function<String, JsonObject> game) throws IOException {
+        int rebuilt = 0;
+        for (CustomBiome biome : biomes.values()) {
+            JsonObject model = origin(biome, game);
+            if (model == null) {
+                continue;
+            }
+            JsonObject old = template(biome.id);
+            for (String key : List.of("temperature", "downfall", "has_precipitation")) {
+                if (model.has(key) && old.has(key) && model.get(key).isJsonPrimitive() && old.get(key).isJsonPrimitive()) {
+                    model.add(key, old.get(key));
+                }
+            }
+            if (writeIfChanged(biomeFile(biome.id), BiomeJson.text(BiomeJson.apply(model, biome)))) {
+                rebuilt++;
+            }
+        }
+        return rebuilt;
+    }
+
+    /** Un biome peut venir d'un autre biome du plugin, qui vient lui-même d'un biome du jeu. */
+    private JsonObject origin(CustomBiome biome, Function<String, JsonObject> game) {
+        CustomBiome from = biome;
+        for (int i = 0; i < 8 && from != null && from.base != null; i++) {
+            JsonObject json = game.apply(from.base);
+            if (json != null) {
+                return json;
+            }
+            from = biomes.get(from.base);
+        }
+        return game.apply("minecraft:the_void");
     }
 
     // ------------------------------------------------------------------ écriture
@@ -169,28 +230,12 @@ final class BiomeStore {
         }
     }
 
-    /** Écrit dans un fichier temporaire du même dossier puis le renomme : jamais de fichier à moitié écrit. */
-    static void writeAtomic(Path target, String content) throws IOException {
-        Files.createDirectories(target.getParent());
-        Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
-        try {
-            Files.writeString(tmp, content, StandardCharsets.UTF_8);
-            try {
-                Files.move(tmp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException e) {
-                Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } finally {
-            Files.deleteIfExists(tmp);
-        }
-    }
-
     /** Écrit le fichier seulement si son contenu change. @return vrai s'il a été écrit */
     static boolean writeIfChanged(Path target, String content) throws IOException {
         if (Files.isRegularFile(target) && Files.readString(target, StandardCharsets.UTF_8).equals(content)) {
             return false;
         }
-        writeAtomic(target, content);
+        Ecriture.ecrire(target, content);
         return true;
     }
 
@@ -344,9 +389,5 @@ final class BiomeStore {
 
     synchronized List<Zone> pending() {
         return new ArrayList<>(pending);
-    }
-
-    synchronized boolean isLoaded() {
-        return loaded;
     }
 }

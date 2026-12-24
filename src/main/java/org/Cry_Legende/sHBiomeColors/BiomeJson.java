@@ -13,8 +13,13 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.EnumMap;
 import java.util.Enumeration;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Fichiers JSON du datapack : où chaque couleur se trouve dans la définition d'un biome, modèle des biomes
@@ -30,23 +35,55 @@ final class BiomeJson {
     private BiomeJson() {
     }
 
-    /** Section (« attributes » ou « effects ») et clé de chaque couleur. */
+    /** Où une couleur est écrite dans la définition d'un biome : la section, et la clé dans cette section. */
+    record Place(String section, String key) {
+    }
+
+    /** Places de Minecraft 26.4, quand le jeu ne les dit pas lui-même. */
+    private static final Map<ColorType, Place> KNOWN = Map.of(
+        ColorType.GRASS, new Place("effects", "grass_color"),
+        ColorType.FOLIAGE, new Place("effects", "foliage_color"),
+        ColorType.WATER, new Place("effects", "water_color"),
+        ColorType.WATER_FOG, new Place("attributes", "minecraft:visual/water_fog_color"),
+        ColorType.SKY, new Place("attributes", "minecraft:visual/sky_color"),
+        ColorType.FOG, new Place("attributes", "minecraft:visual/fog_color"));
+    /** Biomes du jeu qui portent, à eux tous, chacune des six couleurs. */
+    private static final List<String> WITNESSES = List.of("plains", "badlands", "swamp", "nether_wastes", "cherry_grove", "the_end");
+
+    private static volatile Map<ColorType, Place> places = KNOWN;
+
+    /**
+     * Cherche dans les biomes du jeu où cette version range chaque couleur (elles ont déjà changé de section une fois) : le plugin
+     * suit sans mise à jour. Une couleur qu'aucun d'eux ne porte garde sa place connue.
+     *
+     * @param game définition d'un biome du jeu, null si le serveur ne l'a pas (voir {@link #gameBiome})
+     */
+    static Map<ColorType, Place> learnPlaces(Function<String, JsonObject> game) {
+        Map<ColorType, Place> found = new EnumMap<>(KNOWN);
+        for (ColorType type : ColorType.values()) {
+            String name = shortKey(KNOWN.get(type).key());
+            WITNESSES.stream().map(id -> game.apply("minecraft:" + id)).filter(Objects::nonNull)
+                .flatMap(json -> json.entrySet().stream()).filter(section -> section.getValue().isJsonObject())
+                .flatMap(section -> section.getValue().getAsJsonObject().entrySet().stream()
+                    .filter(e -> shortKey(e.getKey()).equals(name) && plainColor(e.getValue()) != null)
+                    .map(e -> new Place(section.getKey(), e.getKey())))
+                .findFirst().ifPresent(place -> found.put(type, place));
+        }
+        places = found;
+        return found;
+    }
+
+    /** « minecraft:visual/sky_color » donne « sky_color ». */
+    private static String shortKey(String key) {
+        return key.substring(Math.max(key.lastIndexOf('/'), key.lastIndexOf(':')) + 1);
+    }
+
     private static String section(ColorType type) {
-        return switch (type) {
-            case GRASS, FOLIAGE, WATER -> "effects";
-            case WATER_FOG, SKY, FOG -> "attributes";
-        };
+        return places.get(type).section();
     }
 
     private static String key(ColorType type) {
-        return switch (type) {
-            case GRASS -> "grass_color";
-            case FOLIAGE -> "foliage_color";
-            case WATER -> "water_color";
-            case WATER_FOG -> "minecraft:visual/water_fog_color";
-            case SKY -> "minecraft:visual/sky_color";
-            case FOG -> "minecraft:visual/fog_color";
-        };
+        return places.get(type).key();
     }
 
     /**

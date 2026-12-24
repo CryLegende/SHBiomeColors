@@ -6,7 +6,7 @@
 
 *Biomes aux couleurs personnalisées (herbe, feuillage, eau, ciel, brouillards), posés sur une sélection WorldEdit*
 
-<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
+<img src="https://img.shields.io/badge/Paper-26.4-f2a900?style=for-the-badge" alt="Paper 26.4"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale-3aa655?style=for-the-badge" alt="SkyHand Opale">
 
 </div>
 
@@ -24,7 +24,7 @@ Utilisé sur : **Opale**.
 
 **Rien ne se perd.** Le datapack ne fait que grandir : un biome retiré de `biomes.yml` à la main y est repris depuis le datapack, et seul `/shbiomecolors remove` en sort un biome, après un scan qui ne l'a trouvé dans aucun chunk. Chaque fichier est écrit dans un fichier temporaire puis renommé, et seulement si son contenu change ; une écriture qui échoue est signalée et ne change rien.
 
-**Mise à jour de Minecraft.** Le format du datapack suit la version du serveur. Avant le chargement des mondes, le plugin vérifie que chaque biome est bien chargé ; s'il en manque un, le serveur s'arrête avec un message clair (`demarrage.arret-si-biome-manquant`), au lieu de charger des chunks qui deviendraient des plaines. Un datapack invalide arrête aussi le serveur avant les mondes (contrôle du jeu).
+**Mise à jour de Minecraft.** Le format du datapack suit la version du serveur, et la place de chaque couleur est lue dans les biomes du jeu : une version qui les range ailleurs est suivie sans mise à jour du plugin. Si une nouvelle version refuse les définitions, le jeu s'arrête avant les mondes ; au démarrage suivant (`version-du-jeu.txt` s'en souvient), elles sont refaites à partir des biomes de cette version, couleurs, température et pluie gardées. Avant le chargement des mondes, le plugin vérifie que chaque biome est bien chargé ; s'il en manque un, le serveur s'arrête avec un message clair (`demarrage.arret-si-biome-manquant`), au lieu de charger des chunks qui deviendraient des plaines.
 
 **Pose d'une zone.** La pose est étalée sur plusieurs ticks, chunk par chunk, avec des chunks chargés sans bloquer. Seules les cellules qui changent sont posées, et le joueur ne reçoit que les biomes de chaque chunk (comme avec `/fillbiome`), pas le chunk entier. Celui qui a lancé la pose en suit l'avancement. Une zone dont le biome n'est pas encore chargé attend dans `en-attente.yml` et elle est posée au démarrage suivant ; une pose interrompue par un arrêt reprend au démarrage.
 
@@ -77,7 +77,7 @@ plugins/SHBiomeColors/
 └── <a href="src/main/resources/messages.yml">messages.yml</a>
 </pre>
 
-Écrits par le plugin : `biomes.yml` (modifiable à la main, effet au prochain redémarrage), `en-attente.yml` et `datapack/` (à ne pas modifier à la main).
+Écrits par le plugin : `biomes.yml` (modifiable à la main, effet au prochain redémarrage), `en-attente.yml`, `version-du-jeu.txt` et `datapack/` (à ne pas modifier à la main).
 
 ## Compilation
 

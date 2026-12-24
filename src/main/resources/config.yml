@@ -71,4 +71,4 @@ demarrage:
 
 datapack:
   # Format du datapack quand la version du serveur ne peut pas être lue (sinon il suit le serveur tout seul).
-  format-secours: '121.0'
+  format-secours: '129.0'

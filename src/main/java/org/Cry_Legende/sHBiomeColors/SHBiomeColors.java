@@ -3,8 +3,9 @@ package org.Cry_Legende.sHBiomeColors;
 import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.Cry_Legende.socle.Couleurs;
 import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.Socle;
 import org.apache.logging.log4j.LogManager;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
@@ -17,11 +18,12 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.world.WorldLoadEvent;
-import org.bukkit.permissions.Permission;
-import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -33,7 +35,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class SHBiomeColors extends JavaPlugin implements Listener {
 
     private BiomeStore store;
-    private Messages messages;
+    /** Textes de messages.yml ; une clé absente du fichier du serveur prend le texte du jar. */
+    private volatile YamlConfiguration messages = new YamlConfiguration();
     private ZoneApplier applier;
     private RegionScanner scanner;
     // config.yml lu par FichierConfig : complété des options nouvelles du jar, valeurs du jar par défaut
@@ -49,7 +52,7 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
      */
     @Override
     public void onLoad() {
-        readConfigOrJar();
+        config = fileOrJar("config.yml");
         Set<String> ids = new TreeSet<>();
         BiomeStore check = new BiomeStore(getDataFolder().toPath());
         try {
@@ -72,6 +75,11 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
         }
         if (missing.isEmpty()) {
             getLogger().info(ids.size() + " biomes personnalisés chargés par le serveur.");
+            try {
+                check.acceptedBy(SHBiomeColorsBootstrap.minecraftVersion());
+            } catch (IOException e) {
+                getLogger().warning("version-du-jeu.txt non écrit : " + e.getMessage());
+            }
             return;
         }
         // Chargement à chaud, mondes déjà là : les biomes créés depuis le démarrage manquent normalement, rien à arrêter
@@ -126,15 +134,8 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
 
     @Override
     public void onEnable() {
-        declarePermissions();
-        readConfigOrJar();
-        messages = new Messages(this);
-        try {
-            messages.load();
-        } catch (IOException | InvalidConfigurationException e) {
-            getLogger().severe("messages.yml illisible, textes du jar utilisés : " + e.getMessage());
-            messages.useJar();
-        }
+        Socle.demarrer(this);
+        messages = fileOrJar("messages.yml");
         store = new BiomeStore(getDataFolder().toPath());
         try {
             store.load();
@@ -166,21 +167,17 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
         }
     }
 
-    /** Déclare les permissions de paper-plugin.yml qui manquent (premier chargement à chaud). */
-    private void declarePermissions() {
-        PluginManager manager = getServer().getPluginManager();
-        for (Permission permission : getPluginMeta().getPermissions()) {
-            if (manager.getPermission(permission.getName()) == null) {
-                manager.addPermission(permission);
-            }
-        }
-    }
-
-    private void readConfigOrJar() {
+    /** Un fichier du serveur complété des options nouvelles, ou celui du jar s'il est illisible (dit en console). */
+    private YamlConfiguration fileOrJar(String name) {
         try {
-            config = FichierConfig.charger(this, "config.yml");
+            return FichierConfig.charger(this, name);
         } catch (IOException | InvalidConfigurationException e) {
-            getLogger().severe("config.yml illisible, valeurs par défaut utilisées : " + e.getMessage());
+            getLogger().severe(name + " illisible, celui du jar est utilisé : " + e.getMessage());
+        }
+        try (InputStream in = getResource(name)) {
+            return in == null ? new YamlConfiguration() : YamlConfiguration.loadConfiguration(new InputStreamReader(in, StandardCharsets.UTF_8));
+        } catch (IOException e) {
+            return new YamlConfiguration();
         }
     }
 
@@ -237,10 +234,6 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
         return config;
     }
 
-    Messages messages() {
-        return messages;
-    }
-
     ZoneApplier applier() {
         return applier;
     }
@@ -249,9 +242,9 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
         return scanner;
     }
 
-    void reloadConfigFiles() throws IOException, InvalidConfigurationException {
-        config = FichierConfig.charger(this, "config.yml");
-        messages.load();
+    void use(YamlConfiguration newConfig, YamlConfiguration newMessages) {
+        config = newConfig;
+        messages = newMessages;
     }
 
     static Registry<Biome> biomes() {
@@ -277,17 +270,23 @@ public class SHBiomeColors extends JavaPlugin implements Listener {
 
     /** Nom d'une couleur dans les messages (couleur-herbe, couleur-ciel... de messages.yml). */
     String colorName(CustomBiome.ColorType type) {
-        return messages.get("couleur-" + type.label);
+        return text("couleur-" + type.label);
+    }
+
+    /** Texte brut (codes &) ; la clé elle-même si elle est inconnue. */
+    private String text(String key) {
+        String text = messages.getString(key);
+        return text != null ? text : key;
     }
 
     void send(CommandSender sender, String key, String... replacements) {
-        String message = messages.get(key);
+        String message = text(key);
         if (message.isEmpty()) {
             return;
         }
         for (int i = 0; i + 1 < replacements.length; i += 2) {
             message = message.replace(replacements[i], replacements[i + 1]);
         }
-        sender.sendMessage(LegacyComponentSerializer.legacyAmpersand().deserialize(message));
+        sender.sendMessage(Couleurs.composant(message));
     }
 }

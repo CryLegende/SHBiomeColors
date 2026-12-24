@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import org.Cry_Legende.sHBiomeColors.CustomBiome.ColorType;
+import org.Cry_Legende.socle.FichierConfig;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
@@ -12,7 +13,6 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
-import java.io.File;
 import java.io.IOException;
 import java.security.SecureRandom;
 import java.util.ArrayList;
@@ -497,50 +497,26 @@ final class AdminCommand implements BasicCommand {
 
     // ------------------------------------------------------------------ reload
 
-    /** Fichier invalide et cause (« fichier|cause »), ou null si config.yml et messages.yml se lisent. */
-    private String checkFiles() {
-        for (String name : new String[] {"config.yml", "messages.yml"}) {
-            File file = new File(plugin.getDataFolder(), name);
-            if (!file.exists()) {
-                continue;
-            }
-            try {
-                new YamlConfiguration().load(file);
-            } catch (IOException | InvalidConfigurationException e) {
-                Throwable cause = e.getCause() != null ? e.getCause() : e;
-                String text = String.valueOf(cause.getMessage()).replaceAll("\\s+", " ").trim();
-                return name + "|" + (text.length() > 200 ? text.substring(0, 200) + "..." : text);
-            }
-        }
-        return null;
-    }
-
     /**
-     * config.yml et messages.yml sont d'abord lus en mode strict, puis biomes.yml et en-attente.yml (lus avant de
-     * toucher à l'état). Au moindre fichier invalide rien n'est remplacé. Les définitions du datapack qui changent
-     * sont réécrites (effet au prochain démarrage) ; aucune n'est retirée.
+     * Les quatre fichiers sont lus avant d'être appliqués. Au moindre fichier invalide rien n'est remplacé. Les définitions du
+     * datapack qui changent sont réécrites (effet au prochain démarrage) ; aucune n'est retirée.
      */
     private void reload(CommandSender sender) {
-        String error = checkFiles();
-        if (error == null) {
-            try {
-                plugin.store().load();
-                int[] format = BiomeJson.serverPackFormat(Bukkit.getMinecraftVersion(), plugin.getLogger()::warning);
-                plugin.store().writeDatapack(format);
-            } catch (IOException e) {
-                error = "biomes.yml|" + e.getMessage();
-            }
-        }
-        if (error != null) {
-            String[] parts = error.split("\\|", 2);
-            plugin.getLogger().warning("Rechargement refusé, configuration précédente gardée (" + parts[0] + " : " + parts[1] + ").");
-            plugin.send(sender, "reload-erreur", "{fichier}", parts[0], "{erreur}", parts[1]);
-            return;
-        }
+        String file = "config.yml";
         try {
-            plugin.reloadConfigFiles();
+            YamlConfiguration config = FichierConfig.charger(plugin, file);
+            file = "messages.yml";
+            YamlConfiguration messages = FichierConfig.charger(plugin, file);
+            file = "biomes.yml";
+            plugin.store().load();
+            plugin.store().writeDatapack(BiomeJson.serverPackFormat(SHBiomeColorsBootstrap.minecraftVersion(), plugin.getLogger()::warning));
+            plugin.use(config, messages);
         } catch (IOException | InvalidConfigurationException e) {
-            plugin.getLogger().warning("Fichiers relus avec erreur : " + e.getMessage());
+            // la cause dit la même chose sans le nom du fichier
+            String error = e.getCause() instanceof InvalidConfigurationException cause && !file.equals("biomes.yml") ? cause.getMessage() : e.getMessage();
+            plugin.getLogger().warning("Rechargement refusé, configuration précédente gardée (" + file + " : " + error + ").");
+            plugin.send(sender, "reload-erreur", "{fichier}", file, "{erreur}", String.valueOf(error));
+            return;
         }
         plugin.store().warnings.forEach(plugin.getLogger()::warning);
         Bukkit.getWorlds().forEach(world -> plugin.queuePending(world, true));

@@ -86,11 +86,6 @@ final class CustomBiome {
         return biome;
     }
 
-    /** Nom lisible s'il existe, sinon l'identifiant. */
-    String display() {
-        return name != null ? name : id;
-    }
-
     /**
      * Identifiant utilisable comme chemin dans le datapack : minuscules, chiffres, {@code _ - . /}, jamais
      * {@code ..}, ni chemin vide, ni barre en tête, en fin ou doublée.

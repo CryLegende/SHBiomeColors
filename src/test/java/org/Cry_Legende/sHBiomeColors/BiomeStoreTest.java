@@ -2,6 +2,7 @@ package org.Cry_Legende.sHBiomeColors;
 
 import com.google.gson.JsonObject;
 import org.Cry_Legende.sHBiomeColors.CustomBiome.ColorType;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -10,6 +11,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -178,5 +181,91 @@ class BiomeStoreTest {
         assertTrue(reopened().pending().isEmpty());
         assertFalse(Files.list(dir).anyMatch(p -> p.toString().endsWith(".tmp")));
         assertTrue(Files.readString(dir.resolve("en-attente.yml"), StandardCharsets.UTF_8).contains("zones"));
+    }
+
+    // ------------------------------------------------------------------ nouvelle version du jeu
+
+    /** Un jeu qui a changé de place la couleur du ciel et le nom d'une clé obligatoire. */
+    private static JsonObject nextGame(String id) {
+        return switch (id) {
+            case "minecraft:plains" -> BiomeJson.parse("""
+                {"visuals": {"minecraft:sky_color": "#78a7ff"}, "effects": {"water_color": "#3f76e4"},
+                 "steps": [["minecraft:lake"]], "has_precipitation": true, "temperature": 0.8, "downfall": 0.4}""");
+            case "minecraft:the_void" -> BiomeJson.parse("""
+                {"visuals": {"minecraft:sky_color": "#7ba4ff"}, "effects": {"water_color": "#3f76e4"},
+                 "steps": [], "has_precipitation": false, "temperature": 0.5, "downfall": 0.5}""");
+            default -> null;
+        };
+    }
+
+    @AfterEach
+    void knownPlaces() {
+        BiomeJson.learnPlaces(id -> null);
+    }
+
+    @Test
+    void theGameTellsWhereItKeepsEachColor() {
+        Map<ColorType, BiomeJson.Place> places = BiomeJson.learnPlaces(BiomeStoreTest::nextGame);
+        assertEquals(new BiomeJson.Place("visuals", "minecraft:sky_color"), places.get(ColorType.SKY));
+        assertEquals(new BiomeJson.Place("effects", "water_color"), places.get(ColorType.WATER));
+        assertEquals(new BiomeJson.Place("attributes", "minecraft:visual/fog_color"), places.get(ColorType.FOG), "aucun témoin : place connue");
+        CustomBiome biome = new CustomBiome("cbc:x");
+        biome.set(ColorType.SKY, 0x123456);
+        assertEquals("#123456", BiomeJson.apply(nextGame("minecraft:plains"), biome).getAsJsonObject("visuals").get("minecraft:sky_color").getAsString());
+    }
+
+    @Test
+    void aVersionThatRefusesTheDefinitionsIsNoticedAtTheSecondStart() throws IOException {
+        BiomeStore store = legacyStore();
+        assertFalse(store.refusedBy("26.4"), "premier démarrage avec ce plugin");
+        store.acceptedBy("26.4");
+        assertFalse(store.refusedBy("26.4"));
+        assertFalse(store.refusedBy("26.5"), "premier essai de la nouvelle version");
+        assertTrue(reopened().refusedBy("26.5"), "le premier essai n'est jamais arrivé aux mondes");
+        store.acceptedBy("26.5");
+        assertFalse(store.refusedBy("26.5"));
+        assertFalse(store.refusedBy(null));
+    }
+
+    @Test
+    void refusedDefinitionsAreRebuiltFromTheGameWithTheirColors() throws IOException {
+        BiomeStore store = legacyStore();
+        CustomBiome lagon = new CustomBiome("cbc:lagon");
+        lagon.base = "minecraft:plains";
+        lagon.set(ColorType.SKY, 0x00ff00);
+        store.commit(lagon, BiomeJson.fallbackTemplate());
+        CustomBiome copy = new CustomBiome("cbc:lagon2");
+        copy.base = "cbc:lagon";
+        copy.set(ColorType.SKY, 0x0000ff);
+        store.commit(copy, BiomeJson.fallbackTemplate());
+        BiomeJson.learnPlaces(BiomeStoreTest::nextGame);
+        assertEquals(3, store.rebuild(BiomeStoreTest::nextGame));
+
+        JsonObject old = BiomeJson.parse(Files.readString(store.biomeFile("cbc:0x2ovede")));
+        assertEquals("#b32727", old.getAsJsonObject("visuals").get("minecraft:sky_color").getAsString());
+        assertEquals("#000000", old.getAsJsonObject("effects").get("water_color").getAsString());
+        assertEquals(0.7, old.get("temperature").getAsDouble());
+        assertTrue(old.get("has_precipitation").getAsBoolean());
+        assertTrue(old.has("steps") && !old.has("features"), "forme de la nouvelle version");
+        JsonObject second = BiomeJson.parse(Files.readString(store.biomeFile("cbc:lagon2")));
+        assertEquals("minecraft:lake", second.getAsJsonArray("steps").get(0).getAsJsonArray().get(0).getAsString(), "origine de son origine");
+        assertEquals("#0000ff", second.getAsJsonObject("visuals").get("minecraft:sky_color").getAsString());
+    }
+
+    // ------------------------------------------------------------------ dossiers lus par le scan
+
+    @Test
+    void worldsThatAreNotLoadedAreScannedToo() throws IOException {
+        Path loaded = dir.resolve("spawn/dimensions/minecraft/superiorworld/region");
+        for (String region : List.of("spawn/dimensions/minecraft/superiorworld", "spawn/dimensions/minecraft/christmas", "plugins/SHEvenements/mondes/paques")) {
+            Files.createDirectories(dir.resolve(region).resolve("region"));
+            Files.createDirectories(dir.resolve(region).resolve("entities"));
+        }
+        Map<String, Path> regions = new TreeMap<>(Map.of("SuperiorWorld", loaded));
+        RegionScanner.addStored(dir, regions);
+        assertEquals(List.of("SuperiorWorld", "plugins/SHEvenements/mondes/paques", "spawn/dimensions/minecraft/christmas"), List.copyOf(regions.keySet()));
+        assertTrue(RegionReader.otherFormat(Path.of("r.0.-1.linear")));
+        assertFalse(RegionReader.otherFormat(Path.of("r.0.-1.mca")));
+        assertFalse(RegionReader.otherFormat(Path.of("c.12.-4.mcc")));
     }
 }
