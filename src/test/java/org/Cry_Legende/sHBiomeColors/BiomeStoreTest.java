@@ -193,7 +193,7 @@ class BiomeStoreTest {
                  "steps": [["minecraft:lake"]], "has_precipitation": true, "temperature": 0.8, "downfall": 0.4}""");
             case "minecraft:the_void" -> BiomeJson.parse("""
                 {"visuals": {"minecraft:sky_color": "#7ba4ff"}, "effects": {"water_color": "#3f76e4"},
-                 "steps": [], "has_precipitation": false, "temperature": 0.5, "downfall": 0.5}""");
+                 "steps": [[], ["minecraft:void_start_platform"]], "has_precipitation": false, "temperature": 0.5, "downfall": 0.5}""");
             default -> null;
         };
     }
@@ -247,6 +247,7 @@ class BiomeStoreTest {
         assertEquals(0.7, old.get("temperature").getAsDouble());
         assertTrue(old.get("has_precipitation").getAsBoolean());
         assertTrue(old.has("steps") && !old.has("features"), "forme de la nouvelle version");
+        assertEquals("[[],[]]", old.get("steps").toString(), "la plateforme du biome vide ne doit pas arriver dans un monde");
         JsonObject second = BiomeJson.parse(Files.readString(store.biomeFile("cbc:lagon2")));
         assertEquals("minecraft:lake", second.getAsJsonArray("steps").get(0).getAsJsonArray().get(0).getAsString(), "origine de son origine");
         assertEquals("#0000ff", second.getAsJsonObject("visuals").get("minecraft:sky_color").getAsString());

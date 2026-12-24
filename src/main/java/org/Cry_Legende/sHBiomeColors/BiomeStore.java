@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHBiomeColors;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
@@ -227,7 +228,20 @@ final class BiomeStore {
             }
             from = biomes.get(from.base);
         }
-        return game.apply("minecraft:the_void");
+        JsonObject empty = game.apply("minecraft:the_void");
+        if (empty != null) {
+            // Il porte une décoration, la plateforme de départ d'un monde vide : ses étapes sont vidées, où que le jeu les range
+            for (Map.Entry<String, JsonElement> field : empty.entrySet()) {
+                if (field.getValue() instanceof JsonArray steps) {
+                    for (int i = 0; i < steps.size(); i++) {
+                        if (steps.get(i).isJsonArray()) {
+                            steps.set(i, new JsonArray());
+                        }
+                    }
+                }
+            }
+        }
+        return empty;
     }
 
     // ------------------------------------------------------------------ écriture
