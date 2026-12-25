@@ -211,7 +211,7 @@ final class RegionScanner {
 
     /**
      * Ajoute les dossiers « region » du dossier du serveur qui ne sont pas à un monde chargé, sous leur chemin depuis ce dossier
-     * ({@code plugins/SHEvenements/mondes/noel}).
+     * ({@code spawn/dimensions/minecraft/christmas}).
      */
     static void addStored(Path server, Map<String, Path> regions) throws IOException {
         Set<Path> known = new HashSet<>();

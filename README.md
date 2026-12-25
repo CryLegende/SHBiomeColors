@@ -30,7 +30,7 @@ Utilisé sur : **Opale**.
 
 **Cubes de 4 blocs.** Le jeu range les biomes par cubes de 4×4×4 blocs : une couleur peut déborder jusqu'à 3 blocs autour de la sélection.
 
-**Scan.** `/shbiomecolors scan` lit tous les fichiers de région du dossier du serveur hors du fil principal, en priorité basse et avec un débit plafonné, puis relit les chunks chargés en mémoire. Les mondes pas chargés et les mondes de fête rangés par un plugin (`plugins/SHEvenements/mondes/`) comptent aussi : un biome utilisé là seulement n'est pas inutile. Il donne pour chaque biome le nombre de chunks qui l'utilisent, par monde, avec quelques positions. Un scan qui n'a pas pu tout lire ne permet pas de retirer un biome.
+**Scan.** `/shbiomecolors scan` lit tous les fichiers de région du dossier du serveur hors du fil principal, en priorité basse et avec un débit plafonné, puis relit les chunks chargés en mémoire. Les mondes pas chargés comptent aussi, où que soit leur dossier : un biome utilisé là seulement n'est pas inutile. Il donne pour chaque biome le nombre de chunks qui l'utilisent, par monde, avec quelques positions. Un scan qui n'a pas pu tout lire ne permet pas de retirer un biome.
 
 ## Dépendances
 
