@@ -13,7 +13,7 @@
 
     <groupId>org.Cry_Legende</groupId>
     <artifactId>SHBiomeColors</artifactId>
-    <version>1.4</version>
+    <version>1.4.1</version>
     <packaging>jar</packaging>
 
     <name>SHBiomeColors</name>
